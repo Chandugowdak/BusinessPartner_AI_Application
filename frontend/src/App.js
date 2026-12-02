@@ -59,7 +59,8 @@ function ProtectedRoute({ children, feature, adminOnly = false, currentUser, use
   }
   const handleClose = () => { localStorage.setItem('verificationSkipped', 'true'); setVerificationOpen(false); };
   const handleSaved = () => { localStorage.setItem('verificationSkipped', 'true'); setVerificationOpen(false); };
-  return <><VerificationModal open={verificationOpen} onClose={handleClose} onSaved={handleSaved} />{children}</>;
+  const shouldVerifyProfile = currentUser?.accountRole !== 'admin';
+  return <><VerificationModal open={verificationOpen && shouldVerifyProfile} onClose={handleClose} onSaved={handleSaved} />{children}</>;
 }
 
 function ApplicationRoutes() {

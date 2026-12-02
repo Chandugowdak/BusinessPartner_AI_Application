@@ -1,4 +1,5 @@
 const User = require('../model/User/UserSchema');
+const { getUserRolePermissions } = require('../permissions/RolePermissions');
 
 const requireAdmin = async (req, res, next) => {
     try {
@@ -15,9 +16,11 @@ const requireAdmin = async (req, res, next) => {
 
 const requireFeature = (feature) => async (req, res, next) => {
     try {
-        const user = await User.findById(req.user.userId).select('accountRole permissions');
+        const user = await User.findById(req.user.userId).select('accountRole');
         if (!user) return res.status(401).json({ message: 'User account not found' });
-        if (user.accountRole !== 'admin' && user.permissions?.[feature] !== true) {
+        if (user.accountRole === 'admin') return next();
+        const permissions = await getUserRolePermissions();
+        if (permissions[feature] !== true) {
             return res.status(403).json({ message: 'You do not have permission to access this feature' });
         }
         return next();
@@ -28,9 +31,11 @@ const requireFeature = (feature) => async (req, res, next) => {
 
 const requireAnyFeature = (features) => async (req, res, next) => {
     try {
-        const user = await User.findById(req.user.userId).select('accountRole permissions');
+        const user = await User.findById(req.user.userId).select('accountRole');
         if (!user) return res.status(401).json({ message: 'User account not found' });
-        if (user.accountRole !== 'admin' && !features.some((feature) => user.permissions?.[feature] === true)) {
+        if (user.accountRole === 'admin') return next();
+        const permissions = await getUserRolePermissions();
+        if (!features.some((feature) => permissions[feature] === true)) {
             return res.status(403).json({ message: 'You do not have permission to access this feature' });
         }
         return next();

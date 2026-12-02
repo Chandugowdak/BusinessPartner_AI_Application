@@ -20,13 +20,18 @@ export const getManagedUsers = async () => {
   return response.data.users;
 };
 
-export const createManagedAdmin = async (payload) => {
-  const response = await apiClient.post('/user/admin/users', payload);
+export const getUserRolePermissions = async () => {
+  const response = await apiClient.get('/user/admin/role-permissions');
+  return response.data.permissions;
+};
+
+export const updateUserRolePermissions = async (permissions) => {
+  const response = await apiClient.put('/user/admin/role-permissions', { permissions });
   return response.data;
 };
 
-export const updateUserPermissions = async (userId, permissions) => {
-  const response = await apiClient.put(`/user/admin/users/${userId}/permissions`, { permissions });
+export const createManagedAdmin = async (payload) => {
+  const response = await apiClient.post('/user/admin/users', payload);
   return response.data;
 };
 

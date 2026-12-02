@@ -2,9 +2,10 @@ const User = require('../../model/User/UserSchema.js');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
+const { getEffectivePermissions } = require('../../permissions/RolePermissions');
 
 const PUBLIC_USER_FIELDS = '_id name email phone linkedInUrl xUrl professionalField role photoUrl governmentIdType governmentIdLast4 verificationStatus';
-const AUTH_USER_FIELDS = `${PUBLIC_USER_FIELDS} accountRole permissions`;
+const AUTH_USER_FIELDS = `${PUBLIC_USER_FIELDS} accountRole`;
 const normalizeUrl = (value) => value?.trim().replace(/\/$/, '').toLowerCase();
 const normalizePhone = (value) => value?.replace(/[\s()-]/g, '');
 const isValidPhone = (value) => !value || /^\+?[0-9]{10,15}$/.test(value);
@@ -26,9 +27,9 @@ const ensureFirstAdminBootstrapIndex = () => {
     }
     return firstAdminBootstrapIndex;
 };
-const getPublicUser = (user, includeAccess = false) => ({
+const getPublicUser = (user, includeAccess = false, permissions = {}) => ({
     ...Object.fromEntries(PUBLIC_USER_FIELDS.split(' ').filter(Boolean).map((field) => [field, user[field]])),
-    ...(includeAccess ? { accountRole: user.accountRole, permissions: user.permissions } : {}),
+    ...(includeAccess ? { accountRole: user.accountRole, permissions } : {}),
     profileCompletion: user.getProfileCompletion(),
 });
 
@@ -63,10 +64,11 @@ const UserLogin = async (req, res) => {
         }
 
         const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        const permissions = await getEffectivePermissions(user);
         return res.status(200).json({
             message: "Login successful",
             token,
-            user: getPublicUser(user, true),
+            user: getPublicUser(user, true, permissions),
         });
     }
     catch (err) {
@@ -78,7 +80,8 @@ const GetCurrentUser = async (req, res) => {
     try {
         const user = await User.findById(req.user.userId).select(AUTH_USER_FIELDS);
         if (!user) return res.status(404).json({ message: 'User not found' });
-        return res.status(200).json({ user: getPublicUser(user, true) });
+        const permissions = await getEffectivePermissions(user);
+        return res.status(200).json({ user: getPublicUser(user, true, permissions) });
     } catch (err) {
         return res.status(500).json({ message: 'Could not load your account', error: err.message });
     }

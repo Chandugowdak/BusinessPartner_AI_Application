@@ -4,7 +4,7 @@ const userRoute = express.Router();
 const {HandleUserUpdate, ListUsers} = require('../../Controller/UserController/UserCrudOperation');
 const authenticateToken = require('../../MiddleWare/Auth');
 const { requireAdmin, requireFeature } = require('../../MiddleWare/Permissions');
-const { listManagedUsers, updateUserPermissions, createManagedAdmin } = require('../../Controller/UserController/RolePermissionController');
+const { listManagedUsers, getRolePermissions, updateRolePermissions, createManagedAdmin } = require('../../Controller/UserController/RolePermissionController');
 
 
 userRoute.post('/login' , UserLogin);
@@ -14,7 +14,8 @@ userRoute.get('/me', authenticateToken, GetCurrentUser);
 userRoute.get('/users', authenticateToken, requireFeature('findPartners'), ListUsers);
 userRoute.put('/update/:userId', authenticateToken, HandleUserUpdate);
 userRoute.get('/admin/users', authenticateToken, requireAdmin, listManagedUsers);
+userRoute.get('/admin/role-permissions', authenticateToken, requireAdmin, getRolePermissions);
 userRoute.post('/admin/users', authenticateToken, requireAdmin, createManagedAdmin);
-userRoute.put('/admin/users/:userId/permissions', authenticateToken, requireAdmin, updateUserPermissions);
+userRoute.put('/admin/role-permissions', authenticateToken, requireAdmin, updateRolePermissions);
 
 module.exports = userRoute; 

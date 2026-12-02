@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { App as AntApp, Avatar, Button, Card, Empty, Form, Input, Modal, Spin, Switch, Tag } from "antd";
+import { App as AntApp, Avatar, Button, Card, Descriptions, Empty, Form, Input, Modal, Spin, Switch, Tag } from "antd";
 import { SafetyCertificateOutlined, UserAddOutlined, UserOutlined } from "@ant-design/icons";
-import { createManagedAdmin, getManagedUsers, updateUserPermissions } from "../DataProvider/AuthDataProvider";
+import { createManagedAdmin, getManagedUsers, getUserRolePermissions, updateUserRolePermissions } from "../DataProvider/AuthDataProvider";
 import { FEATURE_PERMISSIONS } from "../permissions";
 import WorkspacePage from "./WorkspacePage";
 import "./RolesPermissionsPage.css";
@@ -10,39 +10,50 @@ export default function RolesPermissionsPage() {
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [savingUserId, setSavingUserId] = useState("");
+  const [rolePermissions, setRolePermissions] = useState(() =>
+    Object.fromEntries(FEATURE_PERMISSIONS.map(({ key }) => [key, false])),
+  );
+  const [isSavingPermissions, setIsSavingPermissions] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [isCreatingAdmin, setIsCreatingAdmin] = useState(false);
   const [adminForm] = Form.useForm();
   const { notification } = AntApp.useApp();
+  const displayValue = (value) => value || "Not provided";
+  const formatStatus = (value) => value
+    ? value.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")
+    : "Not started";
 
   useEffect(() => {
     let active = true;
-    getManagedUsers()
-      .then((managedUsers) => { if (active) setUsers(managedUsers); })
+    Promise.all([getManagedUsers(), getUserRolePermissions()])
+      .then(([managedUsers, permissions]) => {
+        if (!active) return;
+        setUsers(managedUsers);
+        setRolePermissions(permissions);
+      })
       .catch((error) => {
-        if (active) setLoadError(error?.response?.data?.message || "Could not load user accounts.");
+        if (active) setLoadError(error?.response?.data?.message || "Could not load role permissions and user accounts.");
       })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, []);
 
-  const handlePermissionChange = async (user, feature, enabled) => {
+  const handlePermissionChange = async (feature, enabled) => {
     const permissions = Object.fromEntries(
-      FEATURE_PERMISSIONS.map(({ key }) => [key, key === feature ? enabled : user.permissions?.[key] === true]),
+      FEATURE_PERMISSIONS.map(({ key }) => [key, key === feature ? enabled : rolePermissions[key] === true]),
     );
-    setSavingUserId(String(user._id));
+    setIsSavingPermissions(true);
     try {
-      const response = await updateUserPermissions(user._id, permissions);
-      setUsers((items) => items.map((item) => String(item._id) === String(user._id) ? response.user : item));
-      notification.success({ message: "Access updated", description: `${user.name}’s feature access has been saved.` });
+      const response = await updateUserRolePermissions(permissions);
+      setRolePermissions(response.permissions);
+      notification.success({ message: "User role access updated", description: "These component permissions apply to all standard users." });
     } catch (error) {
       notification.error({
         message: "Could not update access",
         description: error?.response?.data?.message || "Please try again.",
       });
     } finally {
-      setSavingUserId("");
+      setIsSavingPermissions(false);
     }
   };
 
@@ -76,16 +87,72 @@ export default function RolesPermissionsPage() {
       <div className="roles-permissions-summary">
         <div className="roles-summary-icon"><SafetyCertificateOutlined /></div>
         <div>
-          <strong>Administrator controls</strong>
-          <p>Changes are enforced across navigation, pages and protected APIs. Administrators retain full access.</p>
+          <strong>Two account roles</strong>
+          <p>Configure component access for every standard user. Administrators always have unrestricted access.</p>
         </div>
-        <Tag color="gold">{users.length} {users.length === 1 ? "USER" : "USERS"}</Tag>
+        <Tag color="gold">{users.length} {users.length === 1 ? "USER ACCOUNT" : "USER ACCOUNTS"}</Tag>
       </div>
 
       <div className="roles-permissions-toolbar">
         <Button type="primary" icon={<UserAddOutlined />} onClick={() => setAdminModalOpen(true)}>
           Create administrator
         </Button>
+      </div>
+
+      <div className="role-permission-grid">
+        <Card className="role-permission-card">
+          <div className="role-permission-heading">
+            <div>
+              <strong>User role</strong>
+              <span>Shared access for all standard user accounts</span>
+            </div>
+            <Tag color="blue">CONFIGURABLE</Tag>
+          </div>
+          <div className="feature-permission-list">
+            {FEATURE_PERMISSIONS.map(({ key, label, description }) => (
+              <div className="feature-permission-row" key={key}>
+                <div className="feature-permission-copy">
+                  <strong>{label}</strong>
+                  <span>{description}</span>
+                </div>
+                <Switch
+                  size="small"
+                  checked={rolePermissions[key] === true}
+                  disabled={isSavingPermissions}
+                  loading={isSavingPermissions}
+                  onChange={(enabled) => handlePermissionChange(key, enabled)}
+                  aria-label={`${label} access for the User role`}
+                />
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="role-permission-card">
+          <div className="role-permission-heading">
+            <div>
+              <strong>Admin role</strong>
+              <span>All components are always available to administrators</span>
+            </div>
+            <Tag color="gold">FULL ACCESS</Tag>
+          </div>
+          <div className="feature-permission-list">
+            {FEATURE_PERMISSIONS.map(({ key, label, description }) => (
+              <div className="feature-permission-row" key={key}>
+                <div className="feature-permission-copy">
+                  <strong>{label}</strong>
+                  <span>{description}</span>
+                </div>
+                <Switch size="small" checked disabled aria-label={`${label} access is always enabled for the Admin role`} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      <div className="managed-accounts-heading">
+        <h2>User accounts</h2>
+        <span>Accounts using the shared User role permissions</span>
       </div>
 
       <Modal
@@ -160,24 +227,23 @@ export default function RolesPermissionsPage() {
                 </div>
                 <Tag color="blue">USER</Tag>
               </div>
-              <div className="feature-permission-list">
-                {FEATURE_PERMISSIONS.map(({ key, label, description }) => (
-                  <div className="feature-permission-row" key={key}>
-                    <div className="feature-permission-copy">
-                      <strong>{label}</strong>
-                      <span>{description}</span>
-                    </div>
-                    <Switch
-                      size="small"
-                      checked={user.permissions?.[key] === true}
-                      disabled={savingUserId === String(user._id)}
-                      loading={savingUserId === String(user._id)}
-                      onChange={(enabled) => handlePermissionChange(user, key, enabled)}
-                      aria-label={`${label} access for ${user.name}`}
-                    />
-                  </div>
-                ))}
-              </div>
+              <Descriptions className="managed-user-details" size="small" column={1}>
+                <Descriptions.Item label="Account ID">{user._id}</Descriptions.Item>
+                <Descriptions.Item label="Phone">{displayValue(user.phone)}</Descriptions.Item>
+                <Descriptions.Item label="Professional field">{displayValue(user.professionalField)}</Descriptions.Item>
+                <Descriptions.Item label="Professional role">{displayValue(user.role)}</Descriptions.Item>
+                <Descriptions.Item label="LinkedIn">{displayValue(user.linkedInUrl)}</Descriptions.Item>
+                <Descriptions.Item label="X profile">{displayValue(user.xUrl)}</Descriptions.Item>
+                <Descriptions.Item label="Government ID">
+                  {user.governmentIdType
+                    ? `${user.governmentIdType.toUpperCase()}${user.governmentIdLast4 ? ` ending ${user.governmentIdLast4}` : ""}`
+                    : "Not provided"}
+                </Descriptions.Item>
+                <Descriptions.Item label="Verification status">{formatStatus(user.verificationStatus)}</Descriptions.Item>
+                <Descriptions.Item label="Profile completion">
+                  {typeof user.profileCompletion === "number" ? `${user.profileCompletion}%` : "Not available"}
+                </Descriptions.Item>
+              </Descriptions>
             </Card>
           ))}
         </div>

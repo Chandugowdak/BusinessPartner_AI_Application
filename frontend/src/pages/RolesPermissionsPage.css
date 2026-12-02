@@ -6,6 +6,17 @@
 .roles-permissions-summary p { margin: 4px 0 0; color: #727b86; font-size: 12px; line-height: 1.5; }
 .roles-permissions-summary .ant-tag { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .5px; }
 .roles-permissions-toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.role-permission-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 34px; }
+.role-permission-card { border-color: #e7e9e5; border-radius: 12px; box-shadow: 0 5px 18px rgba(23, 34, 59, .035); }
+.role-permission-card .ant-card-body { padding: 0 20px; }
+.role-permission-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 19px 0; border-bottom: 1px solid #edf0ec; }
+.role-permission-heading > div { display: grid; gap: 5px; }
+.role-permission-heading strong { color: #17223b; font-size: 15px; }
+.role-permission-heading span { color: #7e878c; font-size: 11px; }
+.role-permission-heading .ant-tag { flex: 0 0 auto; margin: 0; font-size: 9px; font-weight: 700; }
+.managed-accounts-heading { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; }
+.managed-accounts-heading h2 { margin: 0; color: #17223b; font-size: 18px; }
+.managed-accounts-heading span { color: #7e878c; font-size: 12px; }
 .managed-user-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .managed-user-card { border-color: #e7e9e5; border-radius: 12px; box-shadow: 0 5px 18px rgba(23, 34, 59, .035); }
 .managed-user-card .ant-card-body { padding: 0 20px; }
@@ -15,6 +26,9 @@
 .managed-user-identity strong { overflow: hidden; color: #17223b; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .managed-user-identity span { overflow: hidden; color: #7e878c; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .managed-user-heading .ant-tag { margin: 0; font-size: 9px; font-weight: 700; }
+.managed-user-details { padding: 14px 0; border-bottom: 1px solid #edf0ec; }
+.managed-user-details .ant-descriptions-item-label { color: #78828a; font-size: 11px; }
+.managed-user-details .ant-descriptions-item-content { color: #34404a; font-size: 11px; overflow-wrap: anywhere; }
 .feature-permission-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; border-bottom: 1px solid #f0f1ee; }
 .feature-permission-row:last-child { border-bottom: 0; }
 .feature-permission-copy { display: grid; gap: 4px; }
@@ -23,5 +37,5 @@
 .roles-permissions-loading { display: grid; min-height: 250px; place-items: center; }
 .roles-permissions-error { margin-bottom: 18px; padding: 12px 15px; border: 1px solid #f1c6c2; border-radius: 8px; background: #fff5f4; color: #a33b32; font-size: 13px; }
 .managed-users-empty { padding: 70px 20px; border: 1px dashed #dfe4df; border-radius: 12px; background: #fff; }
-@media (max-width: 900px) { .managed-user-grid { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .roles-permissions-page { padding: 30px 16px 42px; }.roles-permissions-summary { align-items: flex-start; gap: 11px; padding: 15px; }.roles-permissions-summary .ant-tag { align-self: flex-start; }.managed-user-card .ant-card-body { padding-inline: 15px; }.feature-permission-copy span { max-width: 235px; } }
+@media (max-width: 900px) { .role-permission-grid, .managed-user-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .roles-permissions-page { padding: 30px 16px 42px; }.roles-permissions-summary { align-items: flex-start; gap: 11px; padding: 15px; }.roles-permissions-summary .ant-tag { align-self: flex-start; }.managed-user-card .ant-card-body, .role-permission-card .ant-card-body { padding-inline: 15px; }.feature-permission-copy span { max-width: 235px; }.managed-accounts-heading { align-items: flex-start; flex-direction: column; gap: 4px; } }
