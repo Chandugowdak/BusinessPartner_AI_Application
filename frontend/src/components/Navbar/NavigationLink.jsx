@@ -5,9 +5,11 @@ export default function NavigationLink({ to, label, icon: Icon, badge }) {
     <NavLink
       to={to}
       className={({ isActive }) => `workspace-link${isActive ? " active" : ""}`}
+      aria-label={label}
+      title={label}
     >
       <Icon />
-      <span>{label}</span>
+      <span className="workspace-link-label">{label}</span>
       {badge ? <strong>{badge}</strong> : null}
     </NavLink>
   );

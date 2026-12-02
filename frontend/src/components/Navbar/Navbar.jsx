@@ -122,7 +122,7 @@ export default function Navbar({ isAuthenticated, collapsed, onToggleCollapsed, 
         {navigationItems.filter((item) => !item.feature || hasFeaturePermission(currentUser, item.feature)).map((item) => <NavigationLink key={item.label} {...item} collapsed={collapsed} />)}
           {(hasFeaturePermission(currentUser, "emailConfiguration") || hasFeaturePermission(currentUser, "emailScheduler")) && <div className={`workspace-nav-group${systemNavigationOpen ? " expanded" : ""}`}>
             <button type="button" className={`workspace-link workspace-group-toggle${isSystemPath ? " active" : ""}`} onClick={() => setSystemNavigationOpen((open) => !open)} aria-expanded={systemNavigationOpen}>
-              <SettingOutlined /><span>System</span><DownOutlined className="workspace-group-chevron" />
+              <SettingOutlined /><span className="workspace-link-label">System</span><DownOutlined className="workspace-group-chevron" />
             </button>
             {systemNavigationOpen && <div className="workspace-sub-links">
               {hasFeaturePermission(currentUser, "emailConfiguration") && <NavigationLink to="/email/configuration" label="Email configuration" icon={MailOutlined} collapsed={collapsed} />}
