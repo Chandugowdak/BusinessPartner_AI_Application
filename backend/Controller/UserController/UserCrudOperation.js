@@ -96,7 +96,7 @@ const ListUsers = async (req, res) => {
         const role = req.query.role?.trim();
         const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
         const pageSize = Math.min(50, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 6));
-        const filters = { _id: { $ne: req.user.userId } };
+        const filters = { accountRole: { $ne: 'admin' }, _id: { $ne: req.user.userId } };
         if (search) {
             const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             filters.$or = [{ name: { $regex: escapedSearch, $options: 'i' } }, { role: { $regex: escapedSearch, $options: 'i' } }];

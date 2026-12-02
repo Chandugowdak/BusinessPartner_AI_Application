@@ -35,6 +35,11 @@ export const createManagedAdmin = async (payload) => {
   return response.data;
 };
 
+export const deleteManagedUser = async (userId) => {
+  const response = await apiClient.delete(`/user/admin/users/${userId}`);
+  return response.data;
+};
+
 export const updateUser = async (userId, payload) => {
   const response = await apiClient.put(`/user/update/${userId}`, payload);
   return response.data;

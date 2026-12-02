@@ -1,7 +1,7 @@
-import { Alert, Button, Input, Modal, Pagination, Select, Spin, Tag } from "antd";
-import { BulbOutlined, CheckCircleOutlined, ClockCircleOutlined, EnvironmentOutlined, LinkOutlined, PlusOutlined, RocketOutlined, SearchOutlined, UsergroupAddOutlined } from "@ant-design/icons";
+import { Alert, App as AntApp, Button, Input, Modal, Pagination, Popconfirm, Select, Spin, Tag } from "antd";
+import { BulbOutlined, CheckCircleOutlined, ClockCircleOutlined, DeleteOutlined, EnvironmentOutlined, LinkOutlined, PlusOutlined, RocketOutlined, SearchOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import { useEffect, useState } from "react";
-import { cancelConnectionRequest, getConnectionRequests, getUsers, sendConnectionRequest } from "../DataProvider/AuthDataProvider";
+import { cancelConnectionRequest, deleteManagedUser, getConnectionRequests, getUsers, sendConnectionRequest } from "../DataProvider/AuthDataProvider";
 import WorkspacePage from "./WorkspacePage";
 import "./FindPartnersPage.css";
 import { hasFeaturePermission } from "../permissions";
@@ -21,13 +21,16 @@ export default function FindPartnersPage() {
   const [totalUsers, setTotalUsers] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [requestingId, setRequestingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const [requestedIds, setRequestedIds] = useState([]);
   const [selectedPartner, setSelectedPartner] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [cooldownUntil, setCooldownUntil] = useState(null);
   const [connectNotice, setConnectNotice] = useState(null);
-  const canConnect = (profile.profileCompletion || 20) >= 75;
+  const isAdmin = profile.accountRole === "admin";
+  const canConnect = isAdmin || (profile.profileCompletion || 20) >= 75;
   const canManageRequests = hasFeaturePermission(profile, "requests");
+  const { notification } = AntApp.useApp();
   useEffect(() => {
     let isCurrent = true;
     setIsLoading(true);
@@ -79,6 +82,23 @@ export default function FindPartnersPage() {
     setSelectedPartner(partner);
     setIsModalOpen(true);
   };
+  const handleDeletePartner = async (partner) => {
+    setDeletingId(partner._id);
+    try {
+      await deleteManagedUser(partner._id);
+      setPartners((current) => current.filter((item) => String(item._id) !== String(partner._id)));
+      setTotalUsers((total) => Math.max(0, total - 1));
+      if (partners.length === 1 && page > 1) setPage((current) => Math.max(1, current - 1));
+      notification.success({ message: "User account deleted", description: `${partner.name}'s account and related data were removed.` });
+    } catch (error) {
+      notification.error({
+        message: "Could not delete user account",
+        description: error?.response?.data?.message || "Please try again.",
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
   const pendingCount = requestedIds.length;
   const profileCount = totalUsers;
   const roleCount = new Set(partners.map((partner) => partner.role).filter(Boolean)).size;
@@ -95,7 +115,7 @@ export default function FindPartnersPage() {
   };
   return (
     <WorkspacePage eyebrow="DISCOVER PEOPLE" title="Find your next partner" description="Build a trusted network with people whose skills, goals, and experience complement your own." action="My requests">
-      {!canConnect && <Alert type="warning" showIcon message="Complete at least 75% of your profile to send connection requests." description="You can still browse recommendations while your verification is pending." />}
+      {!isAdmin && !canConnect && <Alert type="warning" showIcon message="Complete at least 75% of your profile to send connection requests." description="You can still browse recommendations while your verification is pending." />}
       <section className="discovery-pulse" aria-label="Discovery summary"><div className="pulse-title"><RocketOutlined /><h2>Make every introduction count</h2><span className="pulse-status"><CheckCircleOutlined /> {cooldownUntil ? "Cooldown active" : "Live directory"}</span></div><div className="pulse-metrics"><div><strong>{profileCount}</strong><span>people</span></div><div><strong>{roleCount}</strong><span>career paths</span></div><div><strong>{pendingCount}</strong><span>requests</span></div></div></section>
       <div className="partner-filters"><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} prefix={<SearchOutlined />} placeholder="Search people, roles, or expertise" allowClear /><Select value={role || undefined} onChange={(value) => { setRole(value || ""); setPage(1); }} placeholder="All roles" allowClear options={roles.map((item) => ({ value: item, label: item }))} /></div>
       {loadError ? <Alert type="error" showIcon message="Could not load partners" description={loadError} /> : isLoading ? <div className="partner-loading"><Spin /></div> : <section className="partner-grid" aria-label="Suggested partners">
@@ -107,7 +127,18 @@ export default function FindPartnersPage() {
               <span className="partner-location"><EnvironmentOutlined /> {partner.professionalField || "Open to new connections"}</span>
               <div className="partner-tags">{[partner.role, partner.professionalField].filter(Boolean).map((skill) => <Tag key={skill}>{skill}</Tag>)}</div>
               <div className="partner-fit"><BulbOutlined /> Complementary perspective</div>
-              {!canManageRequests ? <Button block disabled>Requests access required</Button> : requestedIds.some((item) => String(item.userId) === String(partner._id)) ? <><div className="request-pending"><ClockCircleOutlined /> Request pending</div><Button danger block loading={String(requestingId) === String(partner._id)} onClick={() => handleCancel(partner._id)}>Withdraw request</Button></> : <Button type="primary" block icon={<PlusOutlined />} loading={String(requestingId) === String(partner._id)} onClick={() => openConnect(partner)}>Connect</Button>}
+              {!isAdmin && (!canManageRequests ? <Button block disabled>Requests access required</Button> : requestedIds.some((item) => String(item.userId) === String(partner._id)) ? <><div className="request-pending"><ClockCircleOutlined /> Request pending</div><Button danger block loading={String(requestingId) === String(partner._id)} onClick={() => handleCancel(partner._id)}>Withdraw request</Button></> : <Button type="primary" block icon={<PlusOutlined />} loading={String(requestingId) === String(partner._id)} onClick={() => openConnect(partner)}>Connect</Button>)}
+              {isAdmin && <Popconfirm
+                title="Delete this user account?"
+                description="This permanently deletes the account, connections, messages, notifications, and email data."
+                okText="Delete account"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => handleDeletePartner(partner)}
+              >
+                <Button danger block icon={<DeleteOutlined />} loading={String(deletingId) === String(partner._id)}>
+                  Delete account
+                </Button>
+              </Popconfirm>}
             </div>
           </article>
         ))}
