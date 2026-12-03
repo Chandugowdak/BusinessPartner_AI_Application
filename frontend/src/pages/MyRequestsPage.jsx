@@ -105,7 +105,7 @@ export default function MyRequestsPage() {
     </section>
     {isLoading ? <div className="partner-loading"><Spin /></div> : <>
       {loadError && <Alert className="request-load-error" type="error" showIcon message={loadError} action={<Button size="small" onClick={refreshRecords}>Try again</Button>} />}
-      <Tabs className="request-tabs" activeKey={activeTab} onChange={changeTab} items={tabs.map((tab) => ({ ...tab, label: <span>{tab.icon}<span>{tab.label}</span><b>{groups[tab.key].length}</b></span> }))} />
+      <Tabs className="request-tabs" activeKey={activeTab} onChange={changeTab} items={tabs.map((tab) => ({ ...tab, label: <span><span>{tab.label}</span><b>{groups[tab.key].length}</b></span> }))} />
       <div className="request-toolbar">
         <div className="request-current-copy"><strong>{tabs.find((tab) => tab.key === activeTab)?.label}</strong><span>{tabDescriptions[activeTab]}</span></div>
         <div className="request-controls">
