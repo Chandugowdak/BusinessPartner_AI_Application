@@ -30,8 +30,11 @@ export const sendTemplateEmail = async (payload) => {
   return response.data;
 };
 
-export const getEmailHistory = async (page = 1, limit = 20) => {
-  const response = await apiClient.get('/email/history', { params: { page, limit } });
+export const getEmailHistory = async (page = 1, limit = 20, filters = {}) => {
+  const params = Object.fromEntries(
+    Object.entries({ page, limit, ...filters }).filter(([, value]) => value !== undefined && value !== ''),
+  );
+  const response = await apiClient.get('/email/history', { params });
   return response.data;
 };
 

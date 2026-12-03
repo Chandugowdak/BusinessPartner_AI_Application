@@ -15,7 +15,7 @@ export const FEATURE_PATHS = {
   findPartners: "/find-partners",
   connections: "/connections",
   requests: "/requests",
-  emailHistory: "/email/history",
+  emailHistory: "/jobs",
   emailConfiguration: "/email/configuration",
   emailScheduler: "/email/scheduler",
 };

@@ -335,8 +335,26 @@ const recordScheduledFailure = async (schedule, error) => {
 const listEmailHistory = async (req, res) => {
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+    const { origin, status, search } = req.query;
+    if (origin && !['manual', 'scheduled'].includes(origin)) {
+        return res.status(400).json({ message: 'Invalid email history source filter.' });
+    }
+    if (status && !['pending', 'sent', 'failed'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid email history status filter.' });
+    }
+    if (search && (typeof search !== 'string' || search.length > 100)) {
+        return res.status(400).json({ message: 'Email history search must be 100 characters or fewer.' });
+    }
     try {
         const filter = { owner: req.user.userId };
+        if (origin) filter.origin = origin;
+        if (status) filter.status = status;
+        if (search?.trim()) {
+            const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            filter.$or = ['recipient', 'subject', 'templateName', 'scheduleName'].map((field) => ({
+                [field]: { $regex: escapedSearch, $options: 'i' },
+            }));
+        }
         const [entries, total] = await Promise.all([
             EmailHistory.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
             EmailHistory.countDocuments(filter),

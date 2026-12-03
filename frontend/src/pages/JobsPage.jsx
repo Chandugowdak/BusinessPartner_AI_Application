@@ -1,96 +1,284 @@
-import { useState } from "react";
-import { Button, Input, Tag } from "antd";
-import { EnvironmentOutlined, SearchOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, Button, Card, Descriptions, Empty, Input, Select, Spin, Table, Tag } from "antd";
+import { CalendarOutlined, ClockCircleOutlined, MailOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
+import { getEmailHistory, getEmailSchedules } from "../DataProvider/EmailDataProvider";
+import { hasFeaturePermission } from "../permissions";
 import WorkspacePage from "./WorkspacePage";
 import "./JobsPage.css";
 
-const jobs = [
-  {
-    id: "product-lead-northstar",
-    title: "Product Lead",
-    company: "Northstar Health",
-    location: "Remote | North America",
-    type: "Full-time",
-    category: "Product & Design",
-    compensation: "$125k-$155k",
-    summary: "Shape a simpler care experience with a small, mission-driven product team.",
-  },
-  {
-    id: "growth-marketer-fieldnote",
-    title: "Founding Growth Marketer",
-    company: "Fieldnote",
-    location: "Hybrid | Toronto, ON",
-    type: "Full-time",
-    category: "Marketing & Growth",
-    compensation: "$95k-$120k + equity",
-    summary: "Build the first repeatable growth engine for an early-stage climate-tech company.",
-  },
-  {
-    id: "operations-associate-common-table",
-    title: "Operations Associate",
-    company: "Common Table",
-    location: "On-site | Chicago, IL",
-    type: "Full-time",
-    category: "Operations",
-    compensation: "$70k-$88k",
-    summary: "Turn a fast-growing local food network into a dependable, scalable operation.",
-  },
-  {
-    id: "engineering-advisor-open-source",
-    title: "Part-time Engineering Advisor",
-    company: "Open Source Foundry",
-    location: "Remote | Worldwide",
-    type: "Part-time",
-    category: "Engineering",
-    compensation: "$90-$130 / hour",
-    summary: "Help two technical founders make sound architecture choices as they find product-market fit.",
-  },
-];
+const statusColor = { pending: "processing", sent: "success", failed: "error" };
+const statusLabel = { pending: "Pending", sent: "Sent", failed: "Failed" };
 
-export default function JobsPage() {
+const formatDate = (date, timezone) => {
+  if (!date) return "Not recorded";
+  const parsedDate = new Date(date);
+  if (Number.isNaN(parsedDate.getTime())) return "Not recorded";
+  return parsedDate.toLocaleString([], timezone
+    ? { dateStyle: "medium", timeStyle: "short", timeZone: timezone }
+    : { dateStyle: "medium", timeStyle: "short" });
+};
+
+const getHistoryFilters = (query, search) => ({
+  origin: query.channel === "email" ? "manual" : query.channel === "cron" ? "scheduled" : undefined,
+  status: query.status === "all" ? undefined : query.status,
+  search: search.trim() || undefined,
+});
+
+export default function JobsPage({ currentUser }) {
+  const canViewHistory = hasFeaturePermission(currentUser, "emailHistory");
+  const canViewSchedules = hasFeaturePermission(currentUser, "emailScheduler");
+  const [entries, setEntries] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [schedulesLoading, setSchedulesLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [schedulesError, setSchedulesError] = useState("");
+  const [query, setQuery] = useState({ channel: "all", status: "all", page: 1, pageSize: 20 });
   const [search, setSearch] = useState("");
-  const [savedIds, setSavedIds] = useState([]);
-  const query = search.trim().toLowerCase();
-  const filteredJobs = jobs.filter((job) => !query || [job.title, job.company, job.location, job.type, job.category].join(" ").toLowerCase().includes(query));
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 20, total: 0 });
 
-  const toggleSaved = (jobId) => {
-    setSavedIds((current) => current.includes(jobId) ? current.filter((id) => id !== jobId) : [...current, jobId]);
+  const loadHistory = useCallback(async (page, pageSize, historyFilters) => {
+    if (!canViewHistory) return;
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      const response = await getEmailHistory(page, pageSize, historyFilters);
+      setEntries(response.entries || []);
+      setPagination({ current: response.page, pageSize: response.limit, total: response.total });
+    } catch (error) {
+      setHistoryError(error.response?.data?.message || "Email activity could not be loaded.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [canViewHistory]);
+
+  const loadSchedules = useCallback(async () => {
+    if (!canViewSchedules) return;
+    setSchedulesLoading(true);
+    setSchedulesError("");
+    try {
+      const response = await getEmailSchedules();
+      setSchedules(response.schedules || []);
+    } catch (error) {
+      setSchedulesError(error.response?.data?.message || "Cron schedules could not be loaded.");
+    } finally {
+      setSchedulesLoading(false);
+    }
+  }, [canViewSchedules]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      setQuery((current) => current.page === 1 ? current : { ...current, page: 1 });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    loadHistory(query.page, query.pageSize, getHistoryFilters(query, debouncedSearch));
+  }, [debouncedSearch, loadHistory, query]);
+
+  useEffect(() => {
+    loadSchedules();
+  }, [loadSchedules]);
+
+  const visibleSchedules = useMemo(() => {
+    const query = debouncedSearch.trim().toLocaleLowerCase();
+    return schedules.filter((schedule) => !query || [
+      schedule.name,
+      schedule.recipient,
+      schedule.cronExpression,
+      schedule.template?.name,
+      schedule.template?.subject,
+    ].some((value) => value?.toLocaleLowerCase().includes(query)));
+  }, [debouncedSearch, schedules]);
+
+  const refresh = () => {
+    loadHistory(query.page, query.pageSize, getHistoryFilters(query, debouncedSearch));
+    loadSchedules();
   };
 
+  const columns = [
+    {
+      title: "Date",
+      dataIndex: "createdAt",
+      key: "createdAt",
+      width: 175,
+      render: (value) => formatDate(value),
+    },
+    {
+      title: "Type",
+      dataIndex: "origin",
+      key: "origin",
+      width: 140,
+      render: (value, entry) => value === "scheduled"
+        ? <Tag color="purple"><ClockCircleOutlined /> {entry.scheduleName || "Cron email"}</Tag>
+        : <Tag color="blue"><MailOutlined /> Email</Tag>,
+    },
+    { title: "Recipient", dataIndex: "recipient", key: "recipient", ellipsis: true },
+    { title: "Subject", dataIndex: "subject", key: "subject", ellipsis: true },
+    { title: "Template", dataIndex: "templateName", key: "templateName", ellipsis: true },
+    {
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      width: 110,
+      render: (value) => <Tag color={statusColor[value]}>{statusLabel[value] || value}</Tag>,
+    },
+  ];
+
   return (
-    <WorkspacePage eyebrow="OPPORTUNITIES" title="Find your next role" description="Explore opportunities shared by teams building what comes next.">
-      <section className="jobs-intro" aria-label="Job search">
-        <div>
-          <span className="jobs-kicker">A CURATED START</span>
-          <h2>Good work, with good people.</h2>
-          <p>Browse a few opportunities from growing teams. This board is currently a static preview.</p>
+    <WorkspacePage
+      eyebrow="COMMUNICATIONS · AUTOMATION"
+      title="Jobs"
+      description="Review email delivery activity and cron schedules together in one workspace."
+      className="jobs-page"
+    >
+      <section className="jobs-overview" aria-label="Email and cron overview">
+        <div className="jobs-overview-copy">
+          <span>ACTIVITY CENTER</span>
+          <h2>Every delivery, one clear timeline.</h2>
+          <p>Search email attempts, review scheduled runs, and inspect delivery details without leaving Jobs.</p>
         </div>
-        <div className="jobs-count"><strong>{filteredJobs.length}</strong><span>open roles</span></div>
+        <div className="jobs-overview-stats">
+          <div><strong>{canViewHistory ? pagination.total : "—"}</strong><span>matching deliveries</span></div>
+          <div><strong>{canViewSchedules ? schedules.filter((schedule) => schedule.enabled).length : "—"}</strong><span>active cron jobs</span></div>
+          <div><strong>{canViewSchedules ? schedules.filter((schedule) => !schedule.enabled).length : "—"}</strong><span>paused cron jobs</span></div>
+        </div>
       </section>
-      <div className="jobs-toolbar">
-        <Input value={search} onChange={(event) => setSearch(event.target.value)} prefix={<SearchOutlined />} placeholder="Search roles, teams, or locations" allowClear aria-label="Search jobs" />
-        <span>{savedIds.length} saved</span>
+
+      <div className="jobs-activity-toolbar">
+        <Input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          prefix={<SearchOutlined />}
+          placeholder="Search recipients, subjects, templates, or schedules"
+          allowClear
+          aria-label="Search email and cron activity"
+        />
+        <Select
+          value={query.channel}
+          onChange={(channel) => setQuery((current) => ({ ...current, channel, page: 1 }))}
+          aria-label="Filter by activity type"
+          options={[
+            { value: "all", label: "All activity" },
+            { value: "email", label: "Email", disabled: !canViewHistory },
+            { value: "cron", label: "Cron work", disabled: !canViewHistory && !canViewSchedules },
+          ]}
+        />
+        <Select
+          value={query.status}
+          onChange={(status) => setQuery((current) => ({ ...current, status, page: 1 }))}
+          aria-label="Filter by delivery status"
+          options={[
+            { value: "all", label: "All statuses" },
+            { value: "sent", label: "Sent" },
+            { value: "pending", label: "Pending" },
+            { value: "failed", label: "Failed" },
+          ]}
+        />
+        <Button icon={<ReloadOutlined />} onClick={refresh} aria-label="Refresh activity" title="Refresh activity" />
       </div>
-      <section className="jobs-list" aria-label="Job listings">
-        {filteredJobs.map((job) => {
-          const isSaved = savedIds.includes(job.id);
-          return (
-            <article className="job-listing" key={job.id}>
-              <div className="job-listing-top">
-                <div className="job-company-mark" aria-hidden="true">{job.company.split(" ").map((word) => word[0]).join("").slice(0, 2)}</div>
-                <div className="job-listing-heading"><span>{job.company}</span><h2>{job.title}</h2></div>
-                <Button className="job-save-button" type="text" aria-label={isSaved ? `Unsave ${job.title}` : `Save ${job.title}`} title={isSaved ? "Unsave job" : "Save job"} icon={isSaved ? <StarFilled /> : <StarOutlined />} onClick={() => toggleSaved(job.id)} />
-              </div>
-              <p className="job-summary">{job.summary}</p>
-              <div className="job-listing-footer">
-                <div className="job-details"><span><EnvironmentOutlined /> {job.location}</span><span>{job.compensation}</span></div>
-                <div className="job-tags"><Tag>{job.type}</Tag><Tag>{job.category}</Tag></div>
-              </div>
-            </article>
-          );
-        })}
-        {!filteredJobs.length && <p className="jobs-empty">No roles match that search.</p>}
-      </section>
+
+      {(!canViewHistory || !canViewSchedules) && (
+        <Alert
+          className="jobs-permission-note"
+          type="info"
+          showIcon
+          message="Some activity is not available for your role"
+          description="Email delivery history and cron schedule visibility require their respective permissions."
+        />
+      )}
+
+      {query.channel !== "email" && canViewSchedules && (
+        <section className="jobs-cron-section" aria-label="Cron schedules">
+          <div className="jobs-section-heading">
+            <div><span>RECURRING WORK</span><h2>Cron schedules</h2></div>
+            <Tag><CalendarOutlined /> {visibleSchedules.length} schedules</Tag>
+          </div>
+          {schedulesError && <Alert type="error" showIcon message={schedulesError} action={<Button size="small" onClick={loadSchedules}>Try again</Button>} />}
+          {schedulesLoading ? <div className="jobs-loading"><Spin /></div> : visibleSchedules.length ? (
+            <div className="jobs-cron-grid">
+              {visibleSchedules.map((schedule) => (
+                <Card className={`jobs-cron-card${schedule.enabled ? "" : " paused"}`} key={schedule._id}>
+                  <div className="jobs-cron-card-heading">
+                    <div className="jobs-cron-icon"><ClockCircleOutlined /></div>
+                    <div><h3>{schedule.name}</h3><span>{schedule.template?.name || "Template unavailable"}</span></div>
+                    <Tag color={schedule.enabled ? "success" : "default"}>{schedule.enabled ? "Active" : "Paused"}</Tag>
+                  </div>
+                  <Descriptions size="small" column={1}>
+                    <Descriptions.Item label="Recipient">{schedule.recipient}</Descriptions.Item>
+                    <Descriptions.Item label="Template subject">{schedule.template?.subject || "Not recorded"}</Descriptions.Item>
+                    <Descriptions.Item label="Schedule">{schedule.time} · {schedule.timezone}</Descriptions.Item>
+                    <Descriptions.Item label="Cron expression">{schedule.cronExpression}</Descriptions.Item>
+                    <Descriptions.Item label="Next run">{schedule.enabled ? formatDate(schedule.nextRunAt, schedule.timezone) : "Paused"}</Descriptions.Item>
+                    <Descriptions.Item label="Last run">
+                      {schedule.lastRunAt
+                        ? <>{formatDate(schedule.lastRunAt, schedule.timezone)} · <Tag color={statusColor[schedule.lastRunStatus]}>{statusLabel[schedule.lastRunStatus] || schedule.lastRunStatus || "Unknown"}</Tag></>
+                        : "No runs recorded"}
+                    </Descriptions.Item>
+                    {schedule.lastError && <Descriptions.Item label="Last error">{schedule.lastError}</Descriptions.Item>}
+                  </Descriptions>
+                </Card>
+              ))}
+            </div>
+          ) : <Empty className="jobs-empty-state" description={debouncedSearch ? "No cron schedules match your search." : "No cron schedules found."} />}
+        </section>
+      )}
+
+      {canViewHistory && (
+        <section className="jobs-history-section" aria-label="Email delivery history">
+          <div className="jobs-section-heading">
+            <div><span>DELIVERY RECORDS</span><h2>{query.channel === "cron" ? "Cron delivery history" : "Email delivery history"}</h2></div>
+            <Tag>{pagination.total} total</Tag>
+          </div>
+          {historyError && <Alert type="error" showIcon message={historyError} action={<Button size="small" onClick={refresh}>Try again</Button>} />}
+          <Table
+            rowKey="_id"
+            columns={columns}
+            dataSource={entries}
+            loading={historyLoading}
+            pagination={{
+              ...pagination,
+              showSizeChanger: true,
+              pageSizeOptions: [10, 20, 50],
+              showTotal: (total) => `${total} deliveries`,
+            }}
+            onChange={(nextPagination) => setQuery((current) => ({
+              ...current,
+              page: nextPagination.current,
+              pageSize: nextPagination.pageSize,
+            }))}
+            expandable={{
+              expandedRowRender: (entry) => (
+                <Descriptions className="jobs-delivery-details" bordered size="small" column={{ xs: 1, sm: 2 }}>
+                  <Descriptions.Item label="Sender">{entry.sender || "Not recorded"}</Descriptions.Item>
+                  <Descriptions.Item label="Recipient">{entry.recipient}</Descriptions.Item>
+                  <Descriptions.Item label="Source">
+                    {entry.origin === "scheduled" ? `Cron · ${entry.scheduleName || "Scheduled email"}` : "Manual email"}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Template">{entry.templateName || "Not recorded"}</Descriptions.Item>
+                  <Descriptions.Item label="Subject">{entry.subject}</Descriptions.Item>
+                  <Descriptions.Item label={entry.status === "failed" ? "Failure reason" : "Delivery response"}>
+                    {entry.status === "failed"
+                      ? entry.failureReason || "Failure details were not recorded."
+                      : entry.status === "sent"
+                        ? entry.successMessage || "Email accepted by the mail server."
+                        : "Delivery is still processing."}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Provider message ID">{entry.providerMessageId || "Not recorded"}</Descriptions.Item>
+                  <Descriptions.Item label="Date">{formatDate(entry.createdAt)}</Descriptions.Item>
+                  {entry.previewUrl && <Descriptions.Item label="Test email preview"><a href={entry.previewUrl} target="_blank" rel="noreferrer">Open preview</a></Descriptions.Item>}
+                </Descriptions>
+              ),
+              rowExpandable: (entry) => Boolean(entry._id),
+            }}
+            locale={{ emptyText: "No email delivery attempts match these filters." }}
+            scroll={{ x: 1000 }}
+          />
+        </section>
+      )}
     </WorkspacePage>
   );
 }

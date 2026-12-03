@@ -3,7 +3,7 @@
 .email-eyebrow, .email-section-kicker { color: #d26c17; font: 700 10px Arial, sans-serif; letter-spacing: 1.5px; }
 .email-page-header h1 { margin: 10px 0 8px; font: 500 clamp(32px, 4vw, 46px)/1.1 Georgia, serif; }
 .email-page-header p { margin: 0; color: #626c73; font: 14px/1.65 Arial, sans-serif; }
-.email-config-alert, .email-config-grid, .email-history-panel { max-width: 1240px; margin-right: auto; margin-left: auto; }
+.email-config-alert, .email-config-grid { max-width: 1240px; margin-right: auto; margin-left: auto; }
 .email-config-alert { margin-bottom: 22px; border-radius: 8px; }
 .email-config-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(290px, .8fr); align-items: start; gap: 24px; }
 .email-section { display: grid; min-width: 0; gap: 14px; }
@@ -18,7 +18,7 @@
 .email-template-select strong { font: 700 14px Arial, sans-serif; }
 .email-template-select span { overflow: hidden; color: #626c73; font: 12px Arial, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
 .email-template-card p { margin: 10px 0 0; overflow: hidden; color: #7a8584; font: 12px/1.5 Arial, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
-.email-editor-card, .email-send-card, .email-history-panel { border-color: #e0e6df; border-radius: 8px; box-shadow: none; }
+.email-editor-card, .email-send-card { border-color: #e0e6df; border-radius: 8px; box-shadow: none; }
 .email-editor-card h3 { margin: 0 0 16px; font: 500 20px Georgia, serif; }
 .email-template-form { display: grid; gap: 14px; }
 .email-template-form label { display: grid; gap: 7px; color: #26354d; font: 700 12px Arial, sans-serif; }
@@ -33,11 +33,6 @@
 .email-empty-state, .email-loading { display: grid; min-height: 150px; place-content: center; justify-items: center; gap: 8px; border: 1px dashed #dfe5df; border-radius: 8px; color: #89938a; font: 12px Arial, sans-serif; }
 .email-empty-state .anticon { color: #d26c17; font-size: 22px; }
 .email-empty-state strong { color: #26354d; font: 700 14px Arial, sans-serif; }
-.email-history-panel { padding: 22px; border: 1px solid #e0e6df; background: #fff; }
-.email-history-panel .email-section-heading { margin-bottom: 18px; }
-.email-history-count { color: #89938a; font: 12px Arial, sans-serif; }
-.email-history-panel .ant-table { font-size: 12px; }
-.email-history-panel .ant-table-thead > tr > th { color: #6d7777; font: 700 10px Arial, sans-serif; letter-spacing: .4px; text-transform: uppercase; }
 .scheduler-layout { display: grid; max-width: 1240px; grid-template-columns: minmax(320px, .82fr) minmax(0, 1.18fr); align-items: start; gap: 24px; margin: 0 auto; }
 .scheduler-layout .email-section-heading { min-height: 38px; }
 .scheduler-form-card, .scheduler-card { border-color: #e0e6df; border-radius: 9px; box-shadow: 0 8px 26px rgba(23, 34, 59, .035); }
@@ -67,8 +62,6 @@
 @media (max-width: 560px) {
   .email-page { padding: 32px 15px 40px; }
   .email-template-card-heading { flex-direction: column; }
-  .email-history-panel { padding: 14px; }
-  .email-history-panel .email-section-heading h2 { font-size: 22px; }
   .scheduler-form-card .ant-card-body { padding: 16px; }
   .scheduler-time-grid { grid-template-columns: 1fr; }
   .scheduler-card-actions { flex-wrap: wrap; }

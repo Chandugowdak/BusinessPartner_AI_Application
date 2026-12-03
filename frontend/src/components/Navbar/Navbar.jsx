@@ -1,5 +1,5 @@
 import { Badge, Button, Dropdown, Spin, Tag } from "antd";
-import { BellOutlined, CalendarOutlined, CheckCircleFilled, CloseOutlined, CompassOutlined, DownOutlined, HistoryOutlined, HomeOutlined, InfoCircleOutlined, LogoutOutlined, MailOutlined, MenuFoldOutlined, MenuUnfoldOutlined, QuestionCircleOutlined, ReadOutlined, SafetyCertificateOutlined, SearchOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, UserAddOutlined, UserOutlined } from "@ant-design/icons";
+import { BellOutlined, CalendarOutlined, CheckCircleFilled, CloseOutlined, CompassOutlined, DownOutlined, HomeOutlined, InfoCircleOutlined, LogoutOutlined, MailOutlined, MenuFoldOutlined, MenuUnfoldOutlined, QuestionCircleOutlined, ReadOutlined, SafetyCertificateOutlined, SearchOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, UserAddOutlined, UserOutlined } from "@ant-design/icons";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { deleteAllNotifications, deleteNotification, getNotifications, markNotificationsRead } from "../../DataProvider/AuthDataProvider";
@@ -14,7 +14,6 @@ const navigationItems = [
   { to: "/find-partners", label: "Find Partners", icon: SearchOutlined, feature: "findPartners" },
   { to: "/connections", label: "My Connections", icon: TeamOutlined, feature: "connections" },
   { to: "/requests", label: "My Requests", icon: UserAddOutlined, feature: "requests" },
-  { to: "/email/history", label: "History", icon: HistoryOutlined, feature: "emailHistory" },
   { to: "/help", label: "Help", icon: QuestionCircleOutlined },
 ];
 
@@ -119,7 +118,9 @@ export default function Navbar({ isAuthenticated, collapsed, onToggleCollapsed, 
     {isAuthenticated && <aside className="workspace-sidebar" aria-label="Workspace navigation">
       <BrandLogo />
       <nav className="workspace-links" aria-label="Main navigation">
-        {navigationItems.filter((item) => !item.feature || hasFeaturePermission(currentUser, item.feature)).map((item) => <NavigationLink key={item.label} {...item} collapsed={collapsed} />)}
+        {navigationItems.filter((item) => !item.feature || (item.to === "/jobs"
+          ? ["jobs", "emailHistory", "emailScheduler"].some((feature) => hasFeaturePermission(currentUser, feature))
+          : hasFeaturePermission(currentUser, item.feature))).map((item) => <NavigationLink key={item.label} {...item} collapsed={collapsed} />)}
           {(hasFeaturePermission(currentUser, "emailConfiguration") || hasFeaturePermission(currentUser, "emailScheduler")) && <div className={`workspace-nav-group${systemNavigationOpen ? " expanded" : ""}`}>
             <button type="button" className={`workspace-link workspace-group-toggle${isSystemPath ? " active" : ""}`} onClick={() => setSystemNavigationOpen((open) => !open)} aria-expanded={systemNavigationOpen}>
               <SettingOutlined /><span className="workspace-link-label">System</span><DownOutlined className="workspace-group-chevron" />

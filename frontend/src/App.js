@@ -20,7 +20,6 @@ import ReportPage from './pages/ReportPage';
 import ContactPage from './pages/ContactPage';
 import MatchingGuidePage from './pages/MatchingGuidePage';
 import EmailConfigurationPage from './pages/EmailConfigurationPage';
-import EmailHistoryPage from './pages/EmailHistoryPage';
 import EmailSchedulerPage from './pages/EmailSchedulerPage';
 import RolesPermissionsPage from './pages/RolesPermissionsPage';
 import { getCurrentUser } from './DataProvider/AuthDataProvider';
@@ -47,7 +46,10 @@ function ProtectedRoute({ children, feature, adminOnly = false, currentUser, use
   if (adminOnly && currentUser?.accountRole !== 'admin') {
     return <Result status="403" title="Administrator access required" subTitle="This area is available to administrators only." />;
   }
-  if (feature && !hasFeaturePermission(currentUser, feature)) {
+  const hasRequiredFeature = Array.isArray(feature)
+    ? feature.some((item) => hasFeaturePermission(currentUser, item))
+    : !feature || hasFeaturePermission(currentUser, feature);
+  if (!hasRequiredFeature) {
     const firstAvailableFeature = getFirstAvailableFeature(currentUser);
     const availableFeaturePath = getDefaultFeaturePath(currentUser);
     return <Result
@@ -127,13 +129,13 @@ function ApplicationRoutes() {
 
           <Route path="/home" element={<ProtectedRoute feature="home" currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><HomePage /></ProtectedRoute>} />
           <Route path="/find-partners" element={<ProtectedRoute feature="findPartners" currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><FindPartnersPage /></ProtectedRoute>} />
-          <Route path="/jobs" element={<ProtectedRoute feature="jobs" currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><JobsPage /></ProtectedRoute>} />
+          <Route path="/jobs" element={<ProtectedRoute feature={["jobs", "emailHistory", "emailScheduler"]} currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><JobsPage currentUser={currentUser} /></ProtectedRoute>} />
           <Route path="/connections" element={<ProtectedRoute feature="connections" currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><ConnectionsPage /></ProtectedRoute>} />
           <Route path="/requests" element={<ProtectedRoute feature="requests" currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><MyRequestsPage /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><ProfilePage /></ProtectedRoute>} />
           <Route path="/email/configuration" element={<ProtectedRoute feature="emailConfiguration" currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><EmailConfigurationPage /></ProtectedRoute>} />
           <Route path="/email/scheduler" element={<ProtectedRoute feature="emailScheduler" currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><EmailSchedulerPage /></ProtectedRoute>} />
-          <Route path="/email/history" element={<ProtectedRoute feature="emailHistory" currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><EmailHistoryPage /></ProtectedRoute>} />
+          <Route path="/email/history" element={<Navigate to="/jobs" replace />} />
           <Route path="/admin/roles-permissions" element={<ProtectedRoute adminOnly currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><RolesPermissionsPage /></ProtectedRoute>} />
 
           <Route path="/" element={<Navigate to={localStorage.getItem('token') ? getDefaultFeaturePath(currentUser) : "/login"} replace />} />
