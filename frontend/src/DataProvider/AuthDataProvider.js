@@ -121,3 +121,13 @@ export const registerUser = async (payload) => {
   const response = await apiClient.post('/user/register', formattedPayload);
   return response.data;
 };
+
+export const forgotPassword = async (email) => {
+  const response = await apiClient.post('/user/forgot-password', { email });
+  return response.data;
+};
+
+export const resetPassword = async (token, password) => {
+  const response = await apiClient.post('/user/reset-password', { token, password });
+  return response.data;
+};

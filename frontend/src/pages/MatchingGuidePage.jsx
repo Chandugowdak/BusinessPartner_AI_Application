@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRightOutlined, CheckCircleFilled, CompassOutlined, FileTextOutlined, MessageOutlined, SafetyCertificateOutlined, TeamOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import "./MatchingGuidePage.css";
+import { getStoredToken } from "../DataProvider/axiosInstance";
 
 const steps = [
   { number: "01", icon: FileTextOutlined, title: "Build your signal", short: "Start with your goals", description: "Share the work you do, the challenge you are solving, and the kind of collaborator who would make progress easier.", detail: "A thoughtful profile gives the matching model better context than a job title alone.", action: "Complete your profile" },
@@ -20,7 +21,7 @@ export default function MatchingGuidePage() {
   const [activeStep, setActiveStep] = useState(0);
   const selectedStep = steps[activeStep];
   const SelectedIcon = selectedStep.icon;
-  const destination = localStorage.getItem("token") ? "/find-partners" : "/register";
+  const destination = getStoredToken() ? "/find-partners" : "/register";
 
   const handleStepKeyDown = (event, index) => {
     let nextIndex;
@@ -103,7 +104,7 @@ export default function MatchingGuidePage() {
               <h3>{selectedStep.title}</h3>
               <p className="detail-description">{selectedStep.description}</p>
               <div className="detail-note"><CheckCircleFilled /> <span>{selectedStep.detail}</span></div>
-              <Link to={activeStep === 3 && localStorage.getItem("token") ? "/connections" : destination}>{selectedStep.action} <ArrowRightOutlined /></Link>
+              <Link to={activeStep === 3 && getStoredToken() ? "/connections" : destination}>{selectedStep.action} <ArrowRightOutlined /></Link>
               <div className="detail-progress" aria-label={`Step ${activeStep + 1} of ${steps.length}`}>
                 {steps.map((step, index) => <span className={index <= activeStep ? "complete" : ""} key={step.number}></span>)}
               </div>

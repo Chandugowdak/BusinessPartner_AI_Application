@@ -32,6 +32,8 @@ const UserSchema = new mongoose.Schema({
     governmentIdLast4: { type: String },
     governmentIdHash: { type: String, ...optionalUnique, select: false },
     verificationStatus: { type: String, enum: ['not_started', 'pending', 'verified', 'rejected'], default: 'not_started' },
+    passwordResetHash: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
 });
 
 UserSchema.index(

@@ -33,6 +33,74 @@ const getPublicUser = (user, includeAccess = false, permissions = {}) => ({
     profileCompletion: user.getProfileCompletion(),
 });
 
+const createPasswordResetHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+const ForgotPassword = async (req, res) => {
+    const email = req.body.email?.trim().toLowerCase();
+    const genericMessage = 'If an account exists for that email, a password reset link has been sent.';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ message: 'Enter a valid email address.' });
+    }
+    try {
+        const user = await User.findOne({ email }).select('+passwordResetHash +passwordResetExpires');
+        if (user) {
+            const resetToken = crypto.randomBytes(32).toString('hex');
+            user.passwordResetHash = createPasswordResetHash(resetToken);
+            user.passwordResetExpires = new Date(Date.now() + 30 * 60 * 1000);
+            await user.save();
+
+            const settingsConfigured = ['MAIL_HOST', 'MAIL_PORT', 'MAIL_USER', 'MAIL_PASS', 'MAIL_FROM'].every((key) => process.env[key]?.trim());
+            if (settingsConfigured) {
+                const nodemailer = require('nodemailer');
+                const transporter = nodemailer.createTransport({
+                    host: process.env.MAIL_HOST,
+                    port: Number(process.env.MAIL_PORT),
+                    secure: process.env.MAIL_SECURE === 'true',
+                    auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASS?.replace(/\s/g, '') },
+                });
+                const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+                await transporter.sendMail({
+                    from: process.env.MAIL_FROM,
+                    to: user.email,
+                    subject: 'Reset your BizMatch password',
+                    text: `Reset your password within 30 minutes: ${appUrl}/reset-password?token=${resetToken}`,
+                    html: `<p>Reset your BizMatch password within 30 minutes.</p><p><a href="${appUrl}/reset-password?token=${resetToken}">Reset password</a></p>`,
+                });
+            } else {
+                console.warn('Password reset requested, but SMTP settings are not configured.');
+            }
+        }
+        return res.status(200).json({ message: genericMessage });
+    } catch (err) {
+        console.error('Password reset request failed:', err);
+        return res.status(500).json({ message: 'Password reset could not be processed. Please try again.' });
+    }
+};
+
+const ResetPassword = async (req, res) => {
+    const token = req.body.token?.trim();
+    const password = req.body.password;
+    if (!token) return res.status(400).json({ message: 'The password reset link is invalid.' });
+    if (typeof password !== 'string' || password.length < 8) {
+        return res.status(400).json({ message: 'Password must contain at least 8 characters.' });
+    }
+    try {
+        const resetHash = createPasswordResetHash(token);
+        const user = await User.findOne({
+            passwordResetHash: resetHash,
+            passwordResetExpires: { $gt: new Date() },
+        }).select('+passwordResetHash +passwordResetExpires');
+        if (!user) return res.status(400).json({ message: 'This password reset link is invalid or has expired.' });
+        user.password = await bcrypt.hash(password, 10);
+        user.passwordResetHash = undefined;
+        user.passwordResetExpires = undefined;
+        await user.save();
+        return res.status(200).json({ message: 'Password updated successfully. You can now sign in.' });
+    } catch (err) {
+        return res.status(500).json({ message: 'Password could not be reset. Please try again.' });
+    }
+};
+
 
 const UserLogin = async (req, res) => {
     const email = req.body.email?.trim().toLowerCase();
@@ -44,7 +112,7 @@ const UserLogin = async (req, res) => {
     try {
         const user = await User.findOne({ email });
         if (!user) {
-            return res.status(404).json({ message: "User not found" });
+            return res.status(401).json({ message: "Invalid email or password" });
         }
 
         const isHashMatch = await bcrypt.compare(password, user.password).catch(() => false);
@@ -169,4 +237,4 @@ const UserRegister = async (req, res) => {
 };
 
 
-module.exports = { UserLogin, UserRegister, GetCurrentUser, GetAdminBootstrapStatus, getPublicUser, hashGovernmentId, normalizePhone, normalizeUrl, isValidPhone, PUBLIC_USER_FIELDS, AUTH_USER_FIELDS };
+module.exports = { UserLogin, UserRegister, GetCurrentUser, GetAdminBootstrapStatus, ForgotPassword, ResetPassword, getPublicUser, hashGovernmentId, normalizePhone, normalizeUrl, isValidPhone, PUBLIC_USER_FIELDS, AUTH_USER_FIELDS };

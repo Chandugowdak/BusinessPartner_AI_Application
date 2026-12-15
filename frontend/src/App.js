@@ -24,6 +24,8 @@ import EmailSchedulerPage from './pages/EmailSchedulerPage';
 import RolesPermissionsPage from './pages/RolesPermissionsPage';
 import { getCurrentUser } from './DataProvider/AuthDataProvider';
 import { getDefaultFeaturePath, getFirstAvailableFeature, hasFeaturePermission } from './permissions';
+import { getStoredToken } from './DataProvider/axiosInstance';
+import PasswordResetPage from './pages/PasswordResetPage';
 
 import './App.css';
 
@@ -40,7 +42,7 @@ function ProtectedRoute({ children, feature, adminOnly = false, currentUser, use
       return (user.profileCompletion || 20) < 75 && localStorage.getItem('verificationSkipped') !== 'true';
     } catch { return false; }
   });
-  if (!localStorage.getItem('token')) return <Navigate to="/login" replace />;
+  if (!getStoredToken()) return <Navigate to="/login" replace />;
   if (userLoading) return <div className="permission-loading"><Spin size="large" /></div>;
   if (userLoadError) return <Alert className="permission-load-error" type="error" showIcon message="Account access could not be verified" description={userLoadError} />;
   if (adminOnly && currentUser?.accountRole !== 'admin') {
@@ -68,11 +70,11 @@ function ProtectedRoute({ children, feature, adminOnly = false, currentUser, use
 function ApplicationRoutes() {
   const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const isAuthenticated = Boolean(localStorage.getItem('token')) && !["/login", "/register"].includes(location.pathname);
+  const isAuthenticated = Boolean(getStoredToken()) && !["/login", "/register", "/reset-password"].includes(location.pathname);
   const [currentUser, setCurrentUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem('currentUser')) || null; } catch { return null; }
   });
-  const [userLoading, setUserLoading] = useState(Boolean(localStorage.getItem('token')));
+  const [userLoading, setUserLoading] = useState(Boolean(getStoredToken()));
   const [userLoadError, setUserLoadError] = useState('');
   useEffect(() => {
     if (!isAuthenticated) {
@@ -119,6 +121,7 @@ function ApplicationRoutes() {
           <Route path="/login" element={<Authpage initialMode="login" />} />
 
           <Route path="/register" element={<Authpage initialMode="register" />} />
+          <Route path="/reset-password" element={<PasswordResetPage />} />
           <Route path="/about" element={<InformationPage type="about" />} />
           <Route path="/blog" element={<InformationPage type="blog" />} />
           <Route path="/how-matching-works" element={<MatchingGuidePage />} />
@@ -138,8 +141,7 @@ function ApplicationRoutes() {
           <Route path="/email/history" element={<Navigate to="/jobs" replace />} />
           <Route path="/admin/roles-permissions" element={<ProtectedRoute adminOnly currentUser={currentUser} userLoading={userLoading} userLoadError={userLoadError}><RolesPermissionsPage /></ProtectedRoute>} />
 
-          <Route path="/" element={<Navigate to={localStorage.getItem('token') ? getDefaultFeaturePath(currentUser) : "/login"} replace />} />
-
+          <Route path="/" element={<Navigate to={getStoredToken() ? getDefaultFeaturePath(currentUser) : "/login"} replace />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
         <Footer />

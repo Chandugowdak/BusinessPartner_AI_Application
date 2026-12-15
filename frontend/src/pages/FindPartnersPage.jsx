@@ -24,6 +24,7 @@ export default function FindPartnersPage() {
   const [deletingId, setDeletingId] = useState(null);
   const [requestedIds, setRequestedIds] = useState([]);
   const [selectedPartner, setSelectedPartner] = useState(null);
+  const [profilePartner, setProfilePartner] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [cooldownUntil, setCooldownUntil] = useState(null);
   const [connectNotice, setConnectNotice] = useState(null);
@@ -123,7 +124,7 @@ export default function FindPartnersPage() {
           <article className="partner-profile" key={partner._id}>
             <div className="partner-avatar">{partner.photoUrl ? <img src={partner.photoUrl} alt="" /> : getInitials(partner.name)}</div>
             <div className="partner-profile-main">
-              <div className="partner-profile-heading"><div><h2>{partner.name}</h2><p>{partner.role || "Business professional"}</p></div><button className="icon-action" aria-label={`View ${partner.name}'s profile`}><LinkOutlined /></button></div>
+              <div className="partner-profile-heading"><div><h2>{partner.name}</h2><p>{partner.role || "Business professional"}</p></div><button type="button" className="icon-action" aria-label={`View ${partner.name}'s profile`} onClick={() => setProfilePartner(partner)}><LinkOutlined /></button></div>
               <span className="partner-location"><EnvironmentOutlined /> {partner.professionalField || "Open to new connections"}</span>
               <div className="partner-tags">{[partner.role, partner.professionalField].filter(Boolean).map((skill) => <Tag key={skill}>{skill}</Tag>)}</div>
               <div className="partner-fit"><BulbOutlined /> Complementary perspective</div>
@@ -150,6 +151,30 @@ export default function FindPartnersPage() {
         <div className="connect-modal-copy"><div className="partner-avatar">{selectedPartner?.photoUrl ? <img src={selectedPartner.photoUrl} alt="" /> : getInitials(selectedPartner?.name)}</div><p>You are sending a connection request to <strong>{selectedPartner?.name}</strong>. Requests expire automatically after 7 days, and you can withdraw it any time before they respond.</p></div>
       </Modal>
       <Modal className="partner-modal" title={connectNotice?.title} open={Boolean(connectNotice)} onCancel={() => setConnectNotice(null)} footer={<Button type="primary" onClick={() => setConnectNotice(null)}>Understood</Button>}><p className="connect-notice-copy">{connectNotice?.message}</p>{connectNotice?.retryAt ? <p className="connect-notice-time"><ClockCircleOutlined /> Available {new Date(connectNotice.retryAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p> : null}</Modal>
+      <Modal
+        className="partner-modal partner-profile-modal"
+        title="Partner profile"
+        open={Boolean(profilePartner)}
+        onCancel={() => setProfilePartner(null)}
+        footer={[
+          <Button key="close" onClick={() => setProfilePartner(null)}>Close</Button>,
+          !isAdmin && <Button key="connect" type="primary" icon={<PlusOutlined />} onClick={() => { const partner = profilePartner; setProfilePartner(null); openConnect(partner); }}>Connect</Button>,
+        ]}
+      >
+        {profilePartner && (
+          <div className="partner-profile-detail">
+            <div className="partner-profile-detail-header">
+              <div className="partner-avatar">{profilePartner.photoUrl ? <img src={profilePartner.photoUrl} alt={profilePartner.name} /> : getInitials(profilePartner.name)}</div>
+              <div><h2>{profilePartner.name}</h2><p>{profilePartner.role || "Business professional"}</p></div>
+            </div>
+            <dl>
+              <dt>Professional field</dt><dd>{profilePartner.professionalField || "Not added"}</dd>
+              <dt>Role</dt><dd>{profilePartner.role || "Not added"}</dd>
+              <dt>Verification</dt><dd>{profilePartner.verificationStatus === "verified" ? "Verified" : "Verification pending or not completed"}</dd>
+            </dl>
+          </div>
+        )}
+      </Modal>
     </WorkspacePage>
   );
 }

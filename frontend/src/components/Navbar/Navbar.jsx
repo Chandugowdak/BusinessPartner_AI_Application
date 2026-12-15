@@ -7,6 +7,7 @@ import BrandLogo from "./BrandLogo";
 import NavigationLink from "./NavigationLink";
 import "./Navbar.css";
 import { hasFeaturePermission } from "../../permissions";
+import { clearStoredToken } from "../../DataProvider/axiosInstance";
 
 const navigationItems = [
   { to: "/home", label: "Home", icon: HomeOutlined, feature: "home" },
@@ -61,7 +62,7 @@ export default function Navbar({ isAuthenticated, collapsed, onToggleCollapsed, 
     setUnreadCount(0);
     try { await deleteAllNotifications(); } catch { setNotifications(previousNotifications); }
   };
-  const signOut = () => { localStorage.removeItem("token"); localStorage.removeItem("currentUser"); localStorage.removeItem("verificationSkipped"); navigate("/login", { replace: true }); };
+  const signOut = () => { clearStoredToken(); localStorage.removeItem("currentUser"); localStorage.removeItem("verificationSkipped"); navigate("/login", { replace: true }); };
 
   return <>
     <header className="home-nav">

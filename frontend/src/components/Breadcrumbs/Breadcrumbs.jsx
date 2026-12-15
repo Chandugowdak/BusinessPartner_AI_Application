@@ -1,5 +1,6 @@
 import { Breadcrumb } from "antd";
 import { Link, useLocation } from "react-router-dom";
+import { getStoredToken } from "../../DataProvider/axiosInstance";
 
 const ROUTE_LABELS = {
   login: "Sign in",
@@ -20,7 +21,7 @@ export default function Breadcrumbs() {
   const segments = location.pathname.split("/").filter(Boolean);
 
   if (
-    !localStorage.getItem("token") ||
+    !getStoredToken() ||
     location.pathname === "/login" ||
     location.pathname === "/register" ||
     segments.length === 0

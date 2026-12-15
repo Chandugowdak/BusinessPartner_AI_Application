@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { App as AntApp, Button, Checkbox, Form, Input, Select } from "antd";
+import { App as AntApp, Button, Checkbox, Form, Input, Modal, Select } from "antd";
 import { ArrowRightOutlined, LockOutlined, MailOutlined } from "@ant-design/icons";
-import { loginUser } from "../DataProvider/AuthDataProvider";
+import { forgotPassword, loginUser } from "../DataProvider/AuthDataProvider";
+import { setStoredToken } from "../DataProvider/axiosInstance";
 import "./LoginForm.css";
 
 /**
@@ -15,7 +16,12 @@ import "./LoginForm.css";
 export default function LoginForm({ onLoginSuccess, onOpenPolicy }) {
   const [form] = Form.useForm();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotSubmitting, setForgotSubmitting] = useState(false);
+  const [forgotForm] = Form.useForm();
   const { notification } = AntApp.useApp();
+  const rememberedEmail = localStorage.getItem("rememberedEmail") || "";
+  const rememberedRole = localStorage.getItem("rememberedRole");
 
   const onFinish = async (values) => {
     try {
@@ -27,12 +33,19 @@ export default function LoginForm({ onLoginSuccess, onOpenPolicy }) {
       });
 
       if (response?.token) {
-        localStorage.setItem("token", response.token);
+        setStoredToken(response.token, Boolean(values.remember));
       }
       if (response?.user) {
         localStorage.setItem("currentUser", JSON.stringify(response.user));
       }
       localStorage.removeItem("verificationSkipped");
+      if (values.remember) {
+        localStorage.setItem("rememberedEmail", values.email);
+        localStorage.setItem("rememberedRole", values.accountRole);
+      } else {
+        localStorage.removeItem("rememberedEmail");
+        localStorage.removeItem("rememberedRole");
+      }
 
       notification.success({
         message: "Login successful",
@@ -50,13 +63,34 @@ export default function LoginForm({ onLoginSuccess, onOpenPolicy }) {
     }
   };
 
+  const requestPasswordReset = async (values) => {
+    try {
+      setForgotSubmitting(true);
+      const response = await forgotPassword(values.email);
+      notification.success({
+        message: "Check your email",
+        description: response?.message || "If an account exists for that email, a password reset link has been sent.",
+      });
+      forgotForm.resetFields();
+      setForgotOpen(false);
+    } catch (error) {
+      notification.error({
+        message: "Reset request failed",
+        description: error?.response?.data?.message || "Please try again.",
+      });
+    } finally {
+      setForgotSubmitting(false);
+    }
+  };
+
   return (
+    <>
     <Form
       form={form}
       layout="vertical"
       name="login"
       className="login-form"
-      initialValues={{ remember: true, accountRole: "user" }}
+      initialValues={{ email: rememberedEmail, remember: Boolean(rememberedEmail), accountRole: rememberedRole === "admin" ? "admin" : "user" }}
       onFinish={onFinish}
       requiredMark={false}
       autoComplete="off"
@@ -109,7 +143,7 @@ export default function LoginForm({ onLoginSuccess, onOpenPolicy }) {
           <Checkbox className="login-form-remember">Remember me</Checkbox>
         </Form.Item>
 
-        <button type="button" className="login-form-forgot" onClick={onOpenPolicy}>
+        <button type="button" className="login-form-forgot" onClick={() => setForgotOpen(true)}>
           Forgot password?
         </button>
       </div>
@@ -135,5 +169,27 @@ export default function LoginForm({ onLoginSuccess, onOpenPolicy }) {
         <button type="button" onClick={onOpenPolicy}>Privacy Policy</button>.
       </p>
     </Form>
+    <Modal
+      title="Reset your password"
+      open={forgotOpen}
+      onCancel={() => setForgotOpen(false)}
+      footer={null}
+      destroyOnClose
+    >
+      <p>Enter your account email. We will send a secure reset link if the account exists.</p>
+      <Form form={forgotForm} layout="vertical" onFinish={requestPasswordReset} initialValues={{ email: rememberedEmail }}>
+        <Form.Item
+          label="Email address"
+          name="email"
+          rules={[{ required: true, message: "Please enter your email address." }, { type: "email", message: "Please enter a valid email address." }]}
+        >
+          <Input prefix={<MailOutlined />} placeholder="you@example.com" />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" block loading={forgotSubmitting}>
+          Send reset link
+        </Button>
+      </Form>
+    </Modal>
+    </>
   );
 }

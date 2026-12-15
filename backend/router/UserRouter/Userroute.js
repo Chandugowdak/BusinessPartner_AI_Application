@@ -1,4 +1,4 @@
-const {UserLogin , UserRegister, GetCurrentUser, GetAdminBootstrapStatus } = require('../../Controller/UserController/UserController');
+const {UserLogin , UserRegister, GetCurrentUser, GetAdminBootstrapStatus, ForgotPassword, ResetPassword } = require('../../Controller/UserController/UserController');
 const express = require('express');
 const userRoute = express.Router();
 const {HandleUserUpdate, ListUsers} = require('../../Controller/UserController/UserCrudOperation');
@@ -9,6 +9,8 @@ const { listManagedUsers, getRolePermissions, updateRolePermissions, createManag
 
 userRoute.post('/login' , UserLogin);
 userRoute.post('/register' , UserRegister);
+userRoute.post('/forgot-password', ForgotPassword);
+userRoute.post('/reset-password', ResetPassword);
 userRoute.get('/admin-bootstrap-status', GetAdminBootstrapStatus);
 userRoute.get('/me', authenticateToken, GetCurrentUser);
 userRoute.get('/users', authenticateToken, requireFeature('findPartners'), ListUsers);
