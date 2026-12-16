@@ -1,5 +1,5 @@
 import { Badge, Button, Dropdown, Spin, Tag } from "antd";
-import { BellOutlined, CalendarOutlined, CheckCircleFilled, CloseOutlined, CompassOutlined, DownOutlined, HomeOutlined, InfoCircleOutlined, LogoutOutlined, MailOutlined, MenuFoldOutlined, MenuUnfoldOutlined, QuestionCircleOutlined, ReadOutlined, SafetyCertificateOutlined, SearchOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, UserAddOutlined, UserOutlined } from "@ant-design/icons";
+import { BellOutlined, CalendarOutlined, CheckCircleFilled, CloseOutlined, CompassOutlined, DownOutlined, HomeOutlined, InfoCircleOutlined, LogoutOutlined, MailOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MoreOutlined, QuestionCircleOutlined, ReadOutlined, SafetyCertificateOutlined, SearchOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, UserAddOutlined, UserOutlined } from "@ant-design/icons";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { deleteAllNotifications, deleteNotification, getNotifications, markNotificationsRead } from "../../DataProvider/AuthDataProvider";
@@ -39,6 +39,9 @@ export default function Navbar({ isAuthenticated, collapsed, onToggleCollapsed, 
   const [notifications, setNotifications] = useState([]);
   const [isNotificationLoading, setIsNotificationLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState(() => { try { return JSON.parse(localStorage.getItem("currentUser")) || {}; } catch { return {}; } });
+  const canViewJobs = ["jobs", "emailHistory", "emailScheduler"].some((feature) => hasFeaturePermission(currentUser, feature));
+  const canViewEmailConfiguration = hasFeaturePermission(currentUser, "emailConfiguration");
+  const canViewEmailScheduler = hasFeaturePermission(currentUser, "emailScheduler");
   useEffect(() => { setCurrentUser(activeUser || {}); }, [activeUser]);
   useEffect(() => { if (!isAuthenticated || !canViewNotifications) return; getNotifications().then((response) => { setUnreadCount(response.unreadCount || 0); setNotifications(response.notifications || []); }).catch(() => {}); }, [isAuthenticated, canViewNotifications]);
   const handleNotificationOpen = async (open) => {
@@ -63,6 +66,27 @@ export default function Navbar({ isAuthenticated, collapsed, onToggleCollapsed, 
     try { await deleteAllNotifications(); } catch { setNotifications(previousNotifications); }
   };
   const signOut = () => { clearStoredToken(); localStorage.removeItem("currentUser"); localStorage.removeItem("verificationSkipped"); navigate("/login", { replace: true }); };
+  const mobilePrimaryItems = navigationItems.filter((item) =>
+    ["/home", "/find-partners", "/connections", "/requests"].includes(item.to) &&
+    (!item.feature || hasFeaturePermission(currentUser, item.feature)));
+  const mobileMoreItems = [
+    ...(canViewJobs ? [{ key: "/jobs", label: "Jobs", icon: <SolutionOutlined /> }] : []),
+    { key: "/help", label: "Help", icon: <QuestionCircleOutlined /> },
+    ...((canViewEmailConfiguration || canViewEmailScheduler) ? [{
+      type: "group",
+      label: "Email",
+      children: [
+        ...(canViewEmailConfiguration ? [{ key: "/email/configuration", label: "Email configuration", icon: <MailOutlined /> }] : []),
+        ...(canViewEmailScheduler ? [{ key: "/email/scheduler", label: "Cron scheduler", icon: <CalendarOutlined /> }] : []),
+      ],
+    }] : []),
+    ...(currentUser.accountRole === "admin" ? [{
+      type: "group",
+      label: "Administration",
+      children: [{ key: "/admin/roles-permissions", label: "Roles & permissions", icon: <SafetyCertificateOutlined /> }],
+    }] : []),
+  ];
+  const isMobileMoreActive = ["/jobs", "/help", "/email/configuration", "/email/scheduler", "/admin/roles-permissions"].includes(pathname);
 
   return <>
     <header className="home-nav">
@@ -118,7 +142,7 @@ export default function Navbar({ isAuthenticated, collapsed, onToggleCollapsed, 
     </header>
     {isAuthenticated && <aside className="workspace-sidebar" aria-label="Workspace navigation">
       <BrandLogo />
-      <nav className="workspace-links" aria-label="Main navigation">
+      <nav className="workspace-links desktop-workspace-links" aria-label="Main navigation">
         {navigationItems.filter((item) => !item.feature || (item.to === "/jobs"
           ? ["jobs", "emailHistory", "emailScheduler"].some((feature) => hasFeaturePermission(currentUser, feature))
           : hasFeaturePermission(currentUser, item.feature))).map((item) => <NavigationLink key={item.label} {...item} collapsed={collapsed} />)}
@@ -132,6 +156,18 @@ export default function Navbar({ isAuthenticated, collapsed, onToggleCollapsed, 
             </div>}
           </div>}
           {currentUser.accountRole === "admin" && <NavigationLink to="/admin/roles-permissions" label="Roles & permissions" icon={SafetyCertificateOutlined} collapsed={collapsed} />}
+      </nav>
+      <nav className="workspace-links mobile-workspace-links" aria-label="Primary mobile navigation">
+        {mobilePrimaryItems.map((item) => <NavigationLink key={item.to} {...item} label={item.to === "/connections" ? "Connections" : item.label} />)}
+        <Dropdown
+          trigger={["click"]}
+          placement="topRight"
+          menu={{ items: mobileMoreItems, onClick: ({ key }) => navigate(key) }}
+        >
+          <button type="button" className={`workspace-link workspace-more-button${isMobileMoreActive ? " active" : ""}`} aria-label="More destinations" aria-haspopup="menu">
+            <MoreOutlined /><span className="workspace-link-label">More</span>
+          </button>
+        </Dropdown>
       </nav>
     </aside>}
   </>;

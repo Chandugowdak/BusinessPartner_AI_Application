@@ -7,9 +7,17 @@
 .pulse-metrics div { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .pulse-metrics strong { color: #17223b; font: 600 16px Georgia, serif; }
 .pulse-metrics span { color: #707978; font: 11px Arial, sans-serif; }
-.partner-filters { padding-top: 20px; }
+.partner-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 20px; }
+.partner-filters > :first-child { grid-column: span 2; }
+.partner-filters .ant-input-affix-wrapper, .partner-filters .ant-input, .partner-filters .ant-select { min-width: 0; }
+.partner-filters .ant-input, .partner-filters .ant-select-selector { min-height: 42px; }
 .partner-grid { gap: 14px; padding-top: 18px; }
 .partner-profile { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-content: start; gap: 0 13px; min-height: 218px; padding: 18px; border-radius: 8px; animation: partner-rise .45s ease both; }
+.partner-skeleton-card { min-height: 218px; pointer-events: none; }
+.partner-skeleton-card .ant-skeleton { width: 100%; }
+.partner-skeleton-card .ant-skeleton-header { padding-right: 12px; }
+.partner-skeleton-card .ant-skeleton-title { width: 72%; margin-top: 3px; }
+.partner-skeleton-card .ant-skeleton-paragraph { margin-top: 18px; }
 .partner-profile::before { height: 3px; }
 .partner-profile:nth-child(3n + 2) { animation-delay: .06s; }
 .partner-profile:nth-child(3n) { animation-delay: .12s; }
@@ -24,12 +32,11 @@
 .partner-profile .partner-location { min-height: 32px; margin: 13px 0 10px; color: #66716f; line-height: 1.5; }
 .partner-tags { min-height: 24px; margin: 0 0 12px; }
 .partner-tags .ant-tag { padding: 3px 8px; border-radius: 4px; background: #f2f4ef; }
-.partner-fit { display: flex; align-items: center; gap: 6px; margin: auto 0 12px; color: #55734b; font: 600 11px Arial, sans-serif; }
-.partner-fit svg { color: #d98219; }
+.partner-fit { display: flex; align-items: center; min-height: 28px; margin: auto 0 12px; color: #55734b; font: 600 11px/1.4 Arial, sans-serif; }
 .partner-profile .ant-btn { min-height: 38px; border-radius: 5px; }
 .partner-profile .ant-btn-primary { background: #17223b; }
 .request-pending { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; color: #9a681c; font: 600 11px Arial, sans-serif; }
-.partner-empty { grid-column: 1 / -1; }
+.partner-empty { grid-column: 1 / -1; }.partner-empty p { margin: 0 0 14px; }
 .partner-pagination { display: flex; justify-content: center; margin-top: 24px; padding-top: 18px; border-top: 1px solid #e8ebe5; }
 .partner-pagination .ant-pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 0; }
 .partner-pagination .ant-pagination-total-text { color: #66716f; font: 12px Arial, sans-serif; }
@@ -52,11 +59,11 @@
 .partner-profile-modal .partner-profile-detail-header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
 .partner-profile-modal .partner-profile-detail-header h2 { margin: 0; color: #17223b; font: 600 20px Georgia, 'Times New Roman', serif; }
 .partner-profile-modal .partner-profile-detail-header p { margin: 4px 0 0; color: #707978; }
-.partner-profile-modal dl { display: grid; grid-template-columns: 140px 1fr; gap: 10px 16px; margin: 0; }
+.partner-profile-modal dl { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px 16px; margin: 0; }
 .partner-profile-modal dt { color: #707978; font-weight: 600; }
 .partner-profile-modal dd { margin: 0; color: #17223b; }
 @keyframes partner-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width: 900px) { .partner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.partner-playbook { grid-template-columns: 1fr; gap: 16px; } }
-@media (max-width: 700px) { .discovery-pulse { align-items: flex-start; flex-direction: column; gap: 14px; margin-top: 18px; padding: 15px; }.pulse-title { flex-wrap: wrap; }.pulse-title h2 { font-size: 16px; }.pulse-status { margin-left: 0; }.pulse-metrics { width: 100%; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid #eadfce; }.pulse-metrics div { gap: 4px; }.pulse-metrics strong { font-size: 15px; }.pulse-metrics span { font-size: 10px; }.partner-grid { grid-template-columns: 1fr; padding-top: 14px; }.partner-profile { min-height: 0; padding: 16px; }.partner-avatar { flex-basis: 44px; width: 44px; height: 44px; }.partner-playbook { margin-top: 28px; padding-top: 20px; }.playbook-grid { grid-template-columns: 1fr; }.playbook-grid article { min-height: 0; }.playbook-grid h3 { margin-top: 9px; }.connect-modal-copy { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 900px) { .partner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.partner-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }.partner-filters > :first-child { grid-column: span 2; }.partner-playbook { grid-template-columns: 1fr; gap: 16px; } }
+@media (max-width: 700px) { .discovery-pulse { align-items: flex-start; flex-direction: column; gap: 14px; margin-top: 18px; padding: 15px; }.pulse-title { flex-wrap: wrap; }.pulse-title h2 { font-size: 16px; }.pulse-status { margin-left: 0; }.pulse-metrics { width: 100%; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid #eadfce; }.pulse-metrics div { gap: 4px; }.pulse-metrics strong { font-size: 15px; }.pulse-metrics span { font-size: 10px; }.partner-grid { grid-template-columns: 1fr; padding-top: 14px; }.partner-filters { grid-template-columns: 1fr; }.partner-filters > :first-child { grid-column: auto; }.partner-profile { min-height: 0; padding: 16px; }.partner-skeleton-card { min-height: 0; }.partner-avatar { flex-basis: 44px; width: 44px; height: 44px; }.partner-playbook { margin-top: 28px; padding-top: 20px; }.playbook-grid { grid-template-columns: 1fr; }.playbook-grid article { min-height: 0; }.playbook-grid h3 { margin-top: 9px; }.connect-modal-copy { align-items: flex-start; flex-direction: column; }.partner-profile-modal dl { grid-template-columns: 1fr; gap: 4px; }.partner-profile-modal dd { margin-bottom: 8px; } }
 @media (max-width: 380px) { .pulse-metrics { align-items: flex-start; flex-direction: column; }.pulse-metrics div { width: 100%; justify-content: space-between; } }
 @media (prefers-reduced-motion: reduce) { .discovery-pulse, .partner-profile, .partner-playbook { animation: none; }.partner-profile, .playbook-grid article, .partner-profile .icon-action { transition: none; } }

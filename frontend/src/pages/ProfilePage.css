@@ -290,6 +290,10 @@
 	font: 600 13px/1.45 "Trebuchet MS", Arial, sans-serif;
 }
 
+.profile-workspace .profile-summary-grid .profile-summary-goals {
+	grid-column: 1 / -1;
+}
+
 .profile-workspace .profile-complete-hint {
 	display: flex;
 	align-items: flex-start;
