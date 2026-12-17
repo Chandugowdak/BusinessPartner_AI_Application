@@ -1,7 +1,7 @@
 import { CheckCircleOutlined, CheckOutlined, CloseCircleOutlined, CloseOutlined, ClockCircleOutlined, ReloadOutlined, SearchOutlined, SendOutlined, SortAscendingOutlined, UserAddOutlined } from "@ant-design/icons";
 import { Alert, Button, Empty, Input, Pagination, Select, Spin, Tabs, Tag } from "antd";
 import { useEffect, useMemo, useState } from "react";
-import { acceptConnection, cancelConnectionRequest, getConnections, rejectConnection } from "../DataProvider/AuthDataProvider";
+import { acceptConnection, cancelConnectionRequest, getConnectionRequests, rejectConnection } from "../DataProvider/AuthDataProvider";
 import WorkspacePage from "./WorkspacePage";
 import "./MyRequestsPage.css";
 
@@ -39,7 +39,7 @@ export default function MyRequestsPage() {
 
   const loadRecords = async () => {
     try {
-      const response = await getConnections();
+      const response = await getConnectionRequests();
       setRecords({ requests: response.requests || [], connections: response.connections || [] });
       setLoadError("");
     } catch (error) {
@@ -105,7 +105,7 @@ export default function MyRequestsPage() {
     </section>
     {isLoading ? <div className="partner-loading"><Spin /></div> : <>
       {loadError && <Alert className="request-load-error" type="error" showIcon message={loadError} action={<Button size="small" onClick={refreshRecords}>Try again</Button>} />}
-      <Tabs className="request-tabs" activeKey={activeTab} onChange={changeTab} items={tabs.map((tab) => ({ ...tab, label: <span>{tab.icon}<span>{tab.label}</span><b>{groups[tab.key].length}</b></span> }))} />
+      <Tabs className="request-tabs" activeKey={activeTab} onChange={changeTab} items={tabs.map((tab) => ({ ...tab, label: <span><span>{tab.label}</span><b>{groups[tab.key].length}</b></span> }))} />
       <div className="request-toolbar">
         <div className="request-current-copy"><strong>{tabs.find((tab) => tab.key === activeTab)?.label}</strong><span>{tabDescriptions[activeTab]}</span></div>
         <div className="request-controls">

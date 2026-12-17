@@ -1,7 +1,23 @@
 import axios from 'axios';
 
+const API_URL = (process.env.REACT_APP_API_URL || '/api').replace(/\/$/, '');
+
+export const getStoredToken = () => localStorage.getItem('token') || sessionStorage.getItem('token');
+
+export const setStoredToken = (token, remember) => {
+  localStorage.removeItem('token');
+  sessionStorage.removeItem('token');
+  if (remember) localStorage.setItem('token', token);
+  else sessionStorage.setItem('token', token);
+};
+
+export const clearStoredToken = () => {
+  localStorage.removeItem('token');
+  sessionStorage.removeItem('token');
+};
+
 const apiClient = axios.create({
-  baseURL: 'http://localhost:5000/api',
+  baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -9,7 +25,7 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = getStoredToken();
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -26,8 +42,8 @@ apiClient.interceptors.response.use(
     const isInvalidSession = (status === 401 && message === 'Access token required')
       || (status === 403 && message === 'Invalid token');
 
-    if (isInvalidSession && localStorage.getItem('token')) {
-      localStorage.removeItem('token');
+    if (isInvalidSession && getStoredToken()) {
+      clearStoredToken();
       localStorage.removeItem('currentUser');
       localStorage.removeItem('verificationSkipped');
       if (window.location.pathname !== '/login') window.location.replace('/login');

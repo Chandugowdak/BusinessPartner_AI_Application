@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { InstagramFilled, LinkedinFilled, TwitterOutlined } from "@ant-design/icons";
 import "./Footer.css";
+import { getStoredToken } from "../../DataProvider/axiosInstance";
 
 const footerGroups = [
 	{ title: "Explore", links: [{ label: "About BizMatch", to: "/about" }, { label: "How matching works", to: "/how-matching-works" }, { label: "Find partners", to: "/find-partners" }] },
@@ -15,7 +16,7 @@ const socialLinks = [
 ];
 
 export default function Footer() {
-	const isAuthenticated = Boolean(localStorage.getItem("token"));
+	const isAuthenticated = Boolean(getStoredToken());
 	return <footer className="home-footer">
 		<div className="footer-shell">
 			<div className="footer-main">

@@ -9,7 +9,10 @@ const data_base = require('./config/db');
 const Connection = require('./model/Connection/ConnectionSchema');
 const Message = require('./model/Message/MessageSchema');
 const Notification = require('./model/Notification/NotificationSchema');
+const User = require('./model/User/UserSchema');
+const { getUserRolePermissions } = require('./permissions/RolePermissions');
 const { isMember, otherUser } = require('./Controller/ConnectionController');
+const { startEmailScheduler } = require('./Cron/EmailScheduler');
 
 dotenv.config({ path: path.join(__dirname, '.env') });
 const app = express();
@@ -46,8 +49,20 @@ app.use('/api/email', emailRoute);
 io.use((socket, next) => {
     const token = socket.handshake.auth?.token;
     if (!token) return next(new Error('Access token required'));
-    jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+    jwt.verify(token, process.env.JWT_SECRET, async (err, user) => {
         if (err) return next(new Error('Invalid token'));
+        try {
+            const account = await User.findById(user.userId).select('accountRole');
+            if (!account) return next(new Error('User account not found'));
+            if (account.accountRole !== 'admin') {
+                const permissions = await getUserRolePermissions();
+                if (permissions.connections !== true) {
+                    return next(new Error('You do not have permission to access connections'));
+                }
+            }
+        } catch (error) {
+            return next(error);
+        }
         socket.user = user;
         next();
     });
@@ -78,6 +93,7 @@ io.on('connection', (socket) => {
 data_base
     .then(() => {
         console.log('Database connected successfully');
+        startEmailScheduler();
 
         server.listen(PORT, () => {
             console.log(`Server is running on port ${PORT}`);

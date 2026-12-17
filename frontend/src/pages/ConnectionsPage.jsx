@@ -3,7 +3,10 @@ import { CheckCircleFilled, MessageOutlined, SearchOutlined, SendOutlined, UserO
 import { Alert, Button, Input, Spin } from "antd";
 import { io } from "socket.io-client";
 import { getConnections, getConversation, sendMessage } from "../DataProvider/AuthDataProvider";
+import { getStoredToken } from "../DataProvider/axiosInstance";
 import "./ConnectionsPage.css";
+
+const SOCKET_URL = (process.env.REACT_APP_SOCKET_URL || (process.env.REACT_APP_API_URL || "").replace(/\/api\/?$/, "") || window.location.origin).replace(/\/$/, "");
 
 const getInitials = (name = "") => name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U";
 const getAvatarHue = (name = "") => [...name].reduce((hue, character) => hue + character.charCodeAt(0), 0) % 360;
@@ -54,7 +57,7 @@ export default function ConnectionsPage() {
   }, []);
 
   useEffect(() => {
-    const nextSocket = io("http://localhost:5000", { auth: { token: localStorage.getItem("token") }, autoConnect: true });
+    const nextSocket = io(SOCKET_URL, { auth: { token: getStoredToken() }, autoConnect: true });
     setSocket(nextSocket);
     return () => nextSocket.disconnect();
   }, []);

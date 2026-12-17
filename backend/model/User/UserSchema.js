@@ -25,12 +25,25 @@ const UserSchema = new mongoose.Schema({
     xUrl: { type: String, ...optionalUnique },
     professionalField: { type: String, trim: true },
     role: { type: String, trim: true, maxlength: 80 },
+    accountRole: { type: String, enum: ['user', 'admin'], default: 'user' },
+    firstAdminBootstrap: { type: Boolean, select: false },
     photoUrl: { type: String, trim: true },
     governmentIdType: { type: String, enum: ['aadhaar', 'pan', 'other'] },
     governmentIdLast4: { type: String },
     governmentIdHash: { type: String, ...optionalUnique, select: false },
     verificationStatus: { type: String, enum: ['not_started', 'pending', 'verified', 'rejected'], default: 'not_started' },
+    passwordResetHash: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
 });
+
+UserSchema.index(
+    { firstAdminBootstrap: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { firstAdminBootstrap: true },
+        name: 'unique_first_admin_bootstrap',
+    },
+);
 
 UserSchema.methods.getProfileCompletion = function getProfileCompletion() {
     const checks = [
