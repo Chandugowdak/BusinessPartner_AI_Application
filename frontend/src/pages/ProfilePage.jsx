@@ -21,6 +21,7 @@ const getStoredUser = () => {
 
 const getInitials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U";
+const availabilityLabels = { open: "Open to opportunities", selective: "Selective", unavailable: "Not available" };
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(getStoredUser);
@@ -96,8 +97,12 @@ export default function ProfilePage() {
           <div className="profile-summary-grid">
             <div><span>Professional field</span><strong>{profile.professionalField || "Not added yet"}</strong></div>
             <div><span>Role</span><strong>{profile.role || "Not added yet"}</strong></div>
+            <div><span>Location</span><strong>{profile.location || "Not added yet"}</strong></div>
+            <div><span>Experience</span><strong>{Number.isFinite(profile.experienceYears) ? `${profile.experienceYears} years` : "Not added yet"}</strong></div>
+            <div><span>Availability</span><strong>{availabilityLabels[profile.availability] || "Not added yet"}</strong></div>
             <div><span>LinkedIn</span><strong>{profile.linkedInUrl ? "Profile added" : "Not added yet"}</strong></div>
             <div><span>X profile</span><strong>{profile.xUrl ? "Profile added" : "Not added yet"}</strong></div>
+            <div className="profile-summary-goals"><span>Goals and collaboration interests</span><strong>{profile.goals || "Not added yet"}</strong></div>
           </div>
           <div className="profile-complete-hint">
             <LinkOutlined />

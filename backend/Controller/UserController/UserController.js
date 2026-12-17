@@ -4,7 +4,7 @@ const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const { getEffectivePermissions } = require('../../permissions/RolePermissions');
 
-const PUBLIC_USER_FIELDS = '_id name email phone linkedInUrl xUrl professionalField role photoUrl governmentIdType governmentIdLast4 verificationStatus';
+const PUBLIC_USER_FIELDS = '_id name email phone linkedInUrl xUrl professionalField role location experienceYears goals availability photoUrl governmentIdType governmentIdLast4 verificationStatus';
 const AUTH_USER_FIELDS = `${PUBLIC_USER_FIELDS} accountRole`;
 const normalizeUrl = (value) => value?.trim().replace(/\/$/, '').toLowerCase();
 const normalizePhone = (value) => value?.replace(/[\s()-]/g, '');

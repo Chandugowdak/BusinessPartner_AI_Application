@@ -1,17 +1,6 @@
-import { ArrowRightOutlined, CheckCircleFilled, CompassOutlined, LinkedinFilled, PlayCircleFilled, RiseOutlined, TeamOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, CheckCircleFilled, CompassOutlined, PlayCircleFilled, RiseOutlined, TeamOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import "./HomePage.css";
-
-const achievements = [
-	{ value: "12k+", label: "active professionals" },
-	{ value: "4.8/5", label: "member experience" },
-	{ value: "86%", label: "find a relevant match" },
-];
-
-const testimonials = [
-	{ quote: "BizMatch helped me find the product partner I had been looking for without spending months networking.", name: "Priya Shah", role: "Co-founder, Northstar Labs", initials: "PS" },
-	{ quote: "The conversations start with purpose. I met someone who understood both the challenge and the opportunity.", name: "Daniel Kim", role: "Independent growth advisor", initials: "DK" },
-];
 
 export default function HomePage() {
 	let firstName = "there";
@@ -29,7 +18,6 @@ export default function HomePage() {
 							<Link className="home-primary-button" to="/find-partners">Show matches <ArrowRightOutlined /></Link>
 							<Link className="home-secondary-link" to="/how-matching-works"><PlayCircleFilled /> See how it works</Link>
 						</div>
-						<div className="home-trust-line"><span className="trust-avatars"><i>AM</i><i>SK</i><i>JR</i><i>+</i></span><span>Join 12,000+ people building what is next.</span></div>
 					</div>
 					<div className="home-hero-art" aria-label="A network of compatible business partners">
 						<div className="hero-art-orbit orbit-one"></div><div className="hero-art-orbit orbit-two"></div>
@@ -41,11 +29,6 @@ export default function HomePage() {
 				</div>
 			</section>
 
-			<section className="home-achievements" aria-label="BizMatch achievements">
-				{achievements.map((item) => <div className="achievement" key={item.label}><strong>{item.value}</strong><span>{item.label}</span></div>)}
-				<div className="achievement-note"><RiseOutlined /> Growing with intention since 2021</div>
-			</section>
-
 			<section className="home-section home-process" id="how-it-works">
 				<div className="section-intro"><span className="home-eyebrow">A CLEARER WAY FORWARD</span><h2>Good partnerships are designed, not left to chance.</h2><p>Skip the awkward cold start. We help you move from a shared ambition to a useful first conversation.</p></div>
 				<div className="process-list">
@@ -55,14 +38,13 @@ export default function HomePage() {
 				</div>
 			</section>
 
-			<section className="home-section home-testimonials">
-				<div className="section-heading"><div><span className="home-eyebrow">FROM THE COMMUNITY</span><h2>Built for the work behind the work.</h2></div><Link to="/find-partners">Meet the community <ArrowRightOutlined /></Link></div>
-				<div className="testimonial-grid">{testimonials.map((testimonial) => <article className="testimonial" key={testimonial.name}><div className="quote-mark">“</div><blockquote>{testimonial.quote}</blockquote><div className="testimonial-person"><span>{testimonial.initials}</span><div><strong>{testimonial.name}</strong><small>{testimonial.role}</small></div></div></article>)}</div>
-			</section>
-
-			<section className="home-founder">
-				<div className="founder-portrait"><div className="portrait-initials">MK</div><span className="portrait-badge"><CheckCircleFilled /> Founder</span></div>
-				<div className="founder-copy"><span className="home-eyebrow">WHY BIZMATCH EXISTS</span><h2>“The right partner changes what feels possible.”</h2><p>BizMatch was founded by Maya Kapoor after seeing too many talented people build alone. The platform is designed around a simple belief: when ambition meets the right complement, progress gets lighter and more rewarding.</p><div className="founder-meta"><strong>Maya Kapoor</strong><span>Founder &amp; CEO, BizMatch</span><a href="https://www.linkedin.com" target="_blank" rel="noreferrer" aria-label="Maya Kapoor on LinkedIn"><LinkedinFilled /></a></div></div>
+			<section className="home-community">
+				<div className="home-community-copy"><span className="home-eyebrow">A MORE USEFUL INTRODUCTION</span><h2>Show more than a job title.</h2><p>Share your field, experience, goals, and availability so potential partners can understand what working together could look like.</p><Link to="/profile">Build your profile <ArrowRightOutlined /></Link></div>
+				<div className="home-community-signals" aria-label="Profile details used to discover partners">
+					<div><strong>01</strong><span>Professional field</span></div>
+					<div><strong>02</strong><span>Experience</span></div>
+					<div><strong>03</strong><span>Goals and availability</span></div>
+				</div>
 			</section>
 
 			<section className="home-final-cta"><div><span className="home-eyebrow">YOUR NEXT CHAPTER</span><h2>There is more to build with the right person.</h2></div><Link className="home-primary-button" to="/find-partners">Show matches <ArrowRightOutlined /></Link></section>
